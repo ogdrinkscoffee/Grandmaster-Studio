@@ -39,7 +39,7 @@ export interface BoardRuntimeContextType {
 }
 
 const defaultSettings: UserSettings = {
-  appTheme: 'charcoal_pro',
+  appTheme: 'emerald_studio',
   colorMode: 'dark',
   boardTheme: 'emerald',
   matchBoardToPieces: true,
@@ -68,7 +68,7 @@ const defaultSettings: UserSettings = {
   e2eeEnabled: true,
 };
 
-const defaultTheme = getAppTheme('charcoal_pro', 'dark');
+const defaultTheme = getAppTheme('emerald_studio', 'dark');
 const defaultBoardTheme = resolveBoardTheme(defaultSettings);
 
 const defaultContext: ThemeContextType = {
@@ -113,7 +113,7 @@ export const ThemeProvider: React.FC<{
   settings: UserSettings;
   children: React.ReactNode;
 }> = ({ settings, children }) => {
-  const appThemeId = settings.appTheme || 'charcoal_pro';
+  const appThemeId = settings.appTheme || 'emerald_studio';
   const colorMode = settings.colorMode || 'dark';
   const boardThemeId = settings.boardTheme || 'emerald';
   const matchBoardToPieces = settings.matchBoardToPieces !== false;
@@ -163,7 +163,6 @@ export const ThemeProvider: React.FC<{
     root.style.setProperty('--gm-border', theme.cardBorderHex);
     root.style.setProperty('--gm-accent', theme.accentHex);
     root.style.setProperty('--gm-accent-2', theme.accent2Hex);
-    root.style.setProperty('--gm-accent-bevel', theme.accent2Hex);
     root.style.setProperty('--gm-accent-text', theme.accentTextHex);
     root.style.setProperty('--gm-text', theme.textPrimary);
     root.style.setProperty('--gm-text-2', theme.textSecondary);

@@ -59,11 +59,9 @@ export interface AppViewProps {
     botId: string;
     posture?: AdaptivePosture;
     mode?: OpponentMode;
-    customElo?: number;
     key: number;
   } | null;
   onChallengeAdaptiveBot: (posture: AdaptivePosture, mode: OpponentMode) => void;
-  onChallengeBot: (botId: string, customElo?: number) => void;
 
   profile: UserProfile;
   matches: GameHistoryItem[];

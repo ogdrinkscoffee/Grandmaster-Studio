@@ -49,7 +49,7 @@ import { AppTab, AppViewProps, QuickPlayRequest } from './components/AppViewProp
 import { DesktopView } from './components/DesktopView';
 
 const DEFAULT_SETTINGS: UserSettings = {
-  appTheme: 'charcoal_pro',
+  appTheme: 'emerald_studio',
   colorMode: 'dark',
   boardTheme: 'emerald',
   matchBoardToPieces: true,
@@ -233,7 +233,6 @@ export default function App() {
     botId: string;
     posture?: AdaptivePosture;
     mode?: OpponentMode;
-    customElo?: number;
     key: number;
   } | null>(null);
   const isOnline = useOnlineStatus();
@@ -270,7 +269,7 @@ export default function App() {
   });
 
   const currentAppTheme = getAppTheme(
-    profile.settings.appTheme || 'charcoal_pro',
+    profile.settings.appTheme || 'emerald_studio',
     profile.settings.colorMode || 'dark'
   );
   const isLightMode = currentAppTheme.mode === 'light';
@@ -290,7 +289,6 @@ export default function App() {
     root.style.setProperty('--gm-muted', currentAppTheme.textMutedHex);
     root.style.setProperty('--gm-hover', currentAppTheme.surfaceHoverHex);
     root.style.setProperty('--gm-accent-2', currentAppTheme.accent2Hex);
-    root.style.setProperty('--gm-accent-bevel', currentAppTheme.accent2Hex);
     root.style.colorScheme = currentAppTheme.mode;
 
     document.body.style.backgroundColor = currentAppTheme.bgHex;
@@ -801,17 +799,6 @@ export default function App() {
           botId: 'bot_adaptive_coach',
           posture,
           mode,
-          key: (prev?.key ?? 0) + 1
-        }));
-        setActiveTab('play');
-      },
-      onChallengeBot: (botId, customElo) => {
-        setActiveVariant('standard');
-        setActiveCustomVariant(null);
-        setBotChallengeRequest(prev => ({
-          botId,
-          customElo,
-          mode: 'ai',
           key: (prev?.key ?? 0) + 1
         }));
         setActiveTab('play');

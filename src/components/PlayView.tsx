@@ -147,7 +147,6 @@ interface PlayViewProps {
     botId: string;
     posture?: AdaptivePosture;
     mode?: OpponentMode;
-    customElo?: number;
     key: number;
   } | null;
   quickPlayRequest?: QuickPlayRequest | null;
@@ -525,11 +524,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
   // Launch a specific bot (e.g. Adaptive Coach AI) requested from CoachView
   useEffect(() => {
     if (!botChallengeRequest) return;
-    const requested =
-      AI_BOT_PROFILES.find(b => b.id === botChallengeRequest.botId) ??
-      (typeof botChallengeRequest.customElo === 'number'
-        ? createCustomBotProfile(botChallengeRequest.customElo)
-        : undefined);
+    const requested = AI_BOT_PROFILES.find(b => b.id === botChallengeRequest.botId);
     if (!requested) return;
     if (botChallengeRequest.posture) {
       adaptivePostureRef.current = botChallengeRequest.posture;
