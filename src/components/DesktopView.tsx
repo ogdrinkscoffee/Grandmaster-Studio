@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Home,
   Swords,
@@ -10,17 +11,19 @@ import {
   BatteryCharging,
   WifiOff,
   Palette,
-  Sun,
-  Moon,
   GraduationCap,
-  Keyboard,
   Smartphone,
   Menu,
   X,
-  Globe,
-  UserCheck
+  UserCheck,
+  Volume2,
+  VolumeX,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronDown,
+  LayoutGrid,
+  Puzzle as PuzzleIcon
 } from 'lucide-react';
-import { AppThemeId } from '../types/chess';
 import { APP_THEME_FAMILIES } from '../theme/themes';
 import { AppTab, AppViewProps } from './AppViewProps';
 import { HomeView } from './HomeView';
@@ -41,18 +44,26 @@ import { AuthModal } from './AuthModal';
 import { CookieConsentBanner } from './CookieConsentBanner';
 import { ChessPieceIcon } from './ChessPieces';
 
-const PRIMARY_NAV_ITEMS: { id: AppTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'home', label: 'Home', icon: <Home className="w-4 h-4 shrink-0" /> },
-  { id: 'play', label: 'Play', icon: <Swords className="w-4 h-4 shrink-0" /> },
-  { id: 'puzzles', label: 'Puzzles', icon: <Trophy className="w-4 h-4 shrink-0" /> },
-  { id: 'train', label: 'Learn', icon: <GraduationCap className="w-4 h-4 shrink-0" /> },
-  { id: 'variants', label: 'Variants', icon: <Compass className="w-4 h-4 shrink-0" /> },
-  { id: 'coach', label: 'AI Coach', icon: <Brain className="w-4 h-4 shrink-0" /> },
-  { id: 'dashboard', label: 'Archive', icon: <BarChart3 className="w-4 h-4 shrink-0" /> },
+const PRIMARY_NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'play', label: 'Play', icon: Swords },
+  { id: 'puzzles', label: 'Puzzles', icon: PuzzleIcon },
+  { id: 'train', label: 'Learn', icon: GraduationCap },
+  { id: 'variants', label: 'Variants', icon: Compass },
+  { id: 'coach', label: 'AI Coach', icon: Brain },
+  { id: 'dashboard', label: 'Archive', icon: BarChart3 }
+];
+
+const MOBILE_TABS: { id: AppTab; label: string; icon: typeof Home }[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'play', label: 'Play', icon: Swords },
+  { id: 'puzzles', label: 'Puzzles', icon: PuzzleIcon },
+  { id: 'train', label: 'Learn', icon: GraduationCap },
+  { id: 'coach', label: 'Coach', icon: Brain }
 ];
 
 const TAB_TITLES: Record<AppTab, string> = {
-  home: 'Grandmaster Studio',
+  home: 'Dashboard',
   play: 'Play Arena',
   puzzles: 'Tactical Puzzles',
   train: 'Training & Drills',
@@ -61,6 +72,9 @@ const TAB_TITLES: Record<AppTab, string> = {
   dashboard: 'Archive & Ratings',
   review: 'Game Review'
 };
+
+/** The two flagship dashboard themes surfaced in the sidebar selector. */
+const FLAGSHIP_THEMES = APP_THEME_FAMILIES.filter(t => t.id === 'charcoal_pro' || t.id === 'emerald_studio');
 
 export const DesktopView: React.FC<AppViewProps> = ({
   activeTab,
@@ -87,6 +101,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
   onOpenDailyPuzzle,
   botChallengeRequest,
   onChallengeAdaptiveBot,
+  onChallengeBot,
   profile,
   matches,
   currentAppTheme,
@@ -130,30 +145,43 @@ export const DesktopView: React.FC<AppViewProps> = ({
   onImportGame,
   onUpdatePuzzleElo,
   onUpdateSettings,
-  onToggleColorMode,
   onSelectAppTheme,
   onToggleShortcutSetting,
   onUpdateProfile,
   onRestoreDataPayload,
   onResetLocalData,
-  onGlobalHelpAction,
+  onGlobalHelpAction
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [installExpanded, setInstallExpanded] = useState(false);
+  const soundEnabled = profile.settings.soundEnabled !== false;
 
   const handleNavClick = (tab: AppTab) => {
     onSelectNavTab(tab);
     setDrawerOpen(false);
   };
 
-  const SidebarContent = (
-    <div className="flex flex-col h-full justify-between p-3.5 gap-4">
-      <div className="flex flex-col gap-5">
-        {/* Brand Emblem */}
-        <div className="flex items-center justify-between gap-2 px-1">
+  const activeThemeId = currentAppTheme.id === 'emerald_studio' ? 'emerald_studio' : 'charcoal_pro';
+
+  const cycleTheme = () => {
+    onSelectAppTheme(activeThemeId === 'charcoal_pro' ? 'emerald_studio' : 'charcoal_pro');
+  };
+
+  const toggleSound = () => {
+    onUpdateSettings({ ...profile.settings, soundEnabled: !soundEnabled });
+  };
+
+  const renderSidebar = (isCollapsed: boolean, inDrawer: boolean) => (
+    <div className="flex flex-col h-full justify-between p-2.5 gap-3">
+      <div className="flex flex-col gap-4 min-h-0">
+        {/* Brand emblem — the only place the product name lives */}
+        <div className={`flex items-center gap-2 px-1 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
           <button
             type="button"
             onClick={() => handleNavClick('home')}
             className="flex items-center gap-2.5 cursor-pointer group select-none text-left focus:outline-none min-w-0"
+            title="Grandmaster Studio"
           >
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center p-1.5 transition-transform group-hover:scale-105 shrink-0"
@@ -166,221 +194,234 @@ export const DesktopView: React.FC<AppViewProps> = ({
             >
               <ChessPieceIcon type="n" color="w" set={profile.settings.pieceSet} />
             </div>
-            <div className="min-w-0">
-              <div className="font-display font-extrabold text-sm tracking-tight truncate" style={{ color: currentAppTheme.textPrimary }}>
-                Grandmaster
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <div className="font-display font-extrabold text-[13px] tracking-tight truncate" style={{ color: currentAppTheme.textPrimary }}>
+                  Grandmaster
+                </div>
+                <div className="font-mono text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: currentAppTheme.accentHex }}>
+                  Studio
+                </div>
               </div>
-              <div className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: currentAppTheme.accentHex }}>
-                Studio
-              </div>
-            </div>
+            )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Close navigation menu"
-            className="lg:hidden p-1.5 rounded-lg border cursor-pointer"
-            style={{
-              backgroundColor: currentAppTheme.cardSecondaryHex,
-              borderColor: currentAppTheme.cardBorderHex,
-              color: currentAppTheme.textSecondary
-            }}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {inDrawer ? (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 rounded-lg border cursor-pointer"
+              style={{
+                backgroundColor: currentAppTheme.cardSecondaryHex,
+                borderColor: currentAppTheme.cardBorderHex,
+                color: currentAppTheme.textSecondary
+              }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCollapsed(value => !value)}
+              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="hidden lg:inline-flex p-1.5 rounded-lg border cursor-pointer transition hover:opacity-85"
+              style={{
+                backgroundColor: currentAppTheme.cardSecondaryHex,
+                borderColor: currentAppTheme.cardBorderHex,
+                color: currentAppTheme.textMutedHex
+              }}
+            >
+              {isCollapsed ? <ChevronsRight className="w-3.5 h-3.5" /> : <ChevronsLeft className="w-3.5 h-3.5" />}
+            </button>
+          )}
         </div>
 
-        {/* Chess.com / Lichess Primary Vertical Navigation */}
-        <nav className="flex flex-col gap-1" aria-label="Main navigation">
+        {/* One-line destinations with a gliding active pill */}
+        <nav className="flex flex-col gap-0.5" aria-label="Main navigation">
           {PRIMARY_NAV_ITEMS.map(item => {
             const isActive = activeTab === item.id;
+            const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className="relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer text-left whitespace-nowrap"
+                aria-current={isActive ? 'page' : undefined}
+                title={isCollapsed ? item.label : undefined}
+                className={`relative flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] font-bold transition-colors cursor-pointer text-left whitespace-nowrap ${
+                  isCollapsed ? 'justify-center' : ''
+                }`}
                 style={{
-                  backgroundColor: isActive ? `${currentAppTheme.accentHex}1c` : 'transparent',
                   color: isActive ? currentAppTheme.accentHex : currentAppTheme.textSecondary
                 }}
               >
                 {isActive && (
-                  <span
-                    className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full"
-                    style={{ backgroundColor: currentAppTheme.accentHex }}
+                  <motion.span
+                    layoutId={inDrawer ? 'gm-nav-pill-drawer' : 'gm-nav-pill'}
+                    className="gm-nav-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    aria-hidden="true"
                   />
                 )}
-                {item.icon}
-                <span>{item.label}</span>
+                <span className="relative z-10 flex items-center gap-2.5 min-w-0">
+                  <Icon className="w-[17px] h-[17px] shrink-0" />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                </span>
               </button>
             );
           })}
         </nav>
       </div>
 
-      {/* Bottom Rail: Google Account, Android APK Button, Theme & Utility Controls */}
-      <div className="flex flex-col gap-2.5 pt-3 border-t" style={{ borderColor: currentAppTheme.cardBorderHex }}>
-        <button
-          type="button"
-          onClick={() => {
-            setDrawerOpen(false);
-            onOpenAuthModal();
-          }}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border font-bold text-xs transition hover:opacity-90 cursor-pointer whitespace-nowrap"
-          style={{
-            backgroundColor: firebaseUser ? `${currentAppTheme.accentHex}16` : currentAppTheme.cardSecondaryHex,
-            borderColor: firebaseUser ? `${currentAppTheme.accentHex}55` : currentAppTheme.cardBorderHex,
-            color: currentAppTheme.textPrimary
-          }}
-        >
-          <span className="flex items-center gap-2 min-w-0">
-            {firebaseUser ? (
-              <UserCheck className="w-4 h-4 shrink-0" style={{ color: currentAppTheme.accentHex }} />
-            ) : (
-              <Globe className="w-4 h-4 shrink-0" style={{ color: currentAppTheme.accentHex }} />
-            )}
-            <span className="truncate">
-              {firebaseUser ? (publicProfile?.username || firebaseUser.displayName || 'Google Account') : 'Sign In (Google)'}
-            </span>
-          </span>
-          {firebaseUser && publicProfile && (
-            <span className="font-mono text-[10px] shrink-0" style={{ color: currentAppTheme.accentHex }}>
-              {publicProfile.rapidElo}
-            </span>
-          )}
-        </button>
-
-        {/* Prominent Android APK / App Download Button */}
-        <button
-          type="button"
-          onClick={() => {
-            setDrawerOpen(false);
-            onOpenApkModal();
-          }}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-bold text-xs transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
-          style={{
-            backgroundColor: currentAppTheme.accentHex,
-            color: currentAppTheme.accentTextHex
-          }}
-        >
-          <Smartphone className="w-4 h-4 shrink-0" />
-          <span>Install Android APK</span>
-        </button>
-
-        {/* Compact Theme Selector */}
-        <label
-          className="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer"
-          style={{
-            backgroundColor: currentAppTheme.cardSecondaryHex,
-            borderColor: currentAppTheme.cardBorderHex
-          }}
-        >
-          <Palette className="w-3.5 h-3.5 shrink-0" style={{ color: currentAppTheme.accentHex }} />
-          <select
-            value={currentAppTheme.id}
-            aria-label="Select app theme"
-            onChange={e => onSelectAppTheme(e.target.value as AppThemeId)}
-            className="w-full bg-transparent text-xs font-semibold focus:outline-none cursor-pointer"
-            style={{ color: currentAppTheme.textPrimary }}
-          >
-            {APP_THEME_FAMILIES.map(t => (
-              <option
-                key={t.id}
-                value={t.id}
-                style={{ backgroundColor: currentAppTheme.cardHex, color: currentAppTheme.textPrimary }}
-              >
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {/* Footer Actions: Light/Dark, Shortcuts, Settings */}
-        <div className="flex items-center justify-between gap-2">
+      {/* Bottom utility bar */}
+      <div className="flex flex-col gap-2 pt-2.5 border-t" style={{ borderColor: currentAppTheme.cardBorderHex }}>
+        {/* Collapsible single install badge (all APK promos consolidated here) */}
+        {isCollapsed ? (
           <button
             type="button"
-            role="switch"
-            aria-checked={isLightMode}
-            aria-label="Light mode"
-            title={isLightMode ? 'Switch to dark mode' : 'Switch to light mode'}
-            onClick={onToggleColorMode}
-            className="relative h-8 w-[58px] rounded-full border shrink-0 cursor-pointer"
+            onClick={() => {
+              setDrawerOpen(false);
+              onOpenApkModal();
+            }}
+            aria-label="Install Android app"
+            title="Install Android WebAPK"
+            className="inline-flex items-center justify-center p-2 rounded-lg border cursor-pointer"
             style={{
-              backgroundColor: 'var(--gm-card-2)',
-              borderColor: 'var(--gm-border)'
+              backgroundColor: `${currentAppTheme.accentHex}18`,
+              borderColor: `${currentAppTheme.accentHex}45`,
+              color: currentAppTheme.accentHex
             }}
           >
-            <Moon
-              className="absolute left-[9px] top-1/2 -translate-y-1/2 w-3.5 h-3.5"
-              style={{ color: 'var(--gm-muted)' }}
-            />
-            <Sun
-              className="absolute right-[9px] top-1/2 -translate-y-1/2 w-3.5 h-3.5"
-              style={{ color: 'var(--gm-muted)' }}
-            />
-            <span
-              className="absolute top-[3px] left-[3px] w-6 h-6 rounded-full flex items-center justify-center shadow-md transition-transform duration-150"
-              style={{
-                transform: isLightMode ? 'translateX(26px)' : 'translateX(0px)',
-                backgroundImage: 'linear-gradient(135deg, var(--gm-accent), var(--gm-accent-2))',
-                color: 'var(--gm-accent-text)'
-              }}
+            <Smartphone className="w-4 h-4" />
+          </button>
+        ) : (
+          <div
+            className="rounded-xl border overflow-hidden"
+            style={{ backgroundColor: currentAppTheme.cardSecondaryHex, borderColor: currentAppTheme.cardBorderHex }}
+          >
+            <button
+              type="button"
+              onClick={() => setInstallExpanded(value => !value)}
+              aria-expanded={installExpanded}
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 cursor-pointer"
+              style={{ color: currentAppTheme.textSecondary }}
             >
-              {isLightMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            </span>
+              <span className="flex items-center gap-2 min-w-0 text-[11px] font-bold">
+                <Smartphone className="w-3.5 h-3.5 shrink-0" style={{ color: currentAppTheme.accentHex }} />
+                <span className="truncate">Install App</span>
+              </span>
+              <ChevronDown
+                className="w-3.5 h-3.5 shrink-0 transition-transform"
+                style={{ transform: installExpanded ? 'rotate(180deg)' : 'none' }}
+              />
+            </button>
+            {installExpanded && (
+              <div className="px-2.5 pb-2.5 flex flex-col gap-1.5">
+                <p className="text-[10px] leading-snug" style={{ color: currentAppTheme.textMutedHex }}>
+                  Standalone Android WebAPK · offline studio + online classic.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    onOpenApkModal();
+                  }}
+                  className="gm-btn-3d w-full px-2 py-1.5 text-[11px]"
+                >
+                  Get the app
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Theme selector */}
+        {isCollapsed ? (
+          <button
+            type="button"
+            onClick={cycleTheme}
+            aria-label={`Theme: ${currentAppTheme.name}. Switch theme`}
+            title={`Theme: ${currentAppTheme.name}`}
+            className="inline-flex items-center justify-center p-2 rounded-lg border cursor-pointer"
+            style={{
+              backgroundColor: currentAppTheme.cardSecondaryHex,
+              borderColor: currentAppTheme.cardBorderHex,
+              color: currentAppTheme.accentHex
+            }}
+          >
+            <Palette className="w-4 h-4" />
+          </button>
+        ) : (
+          <div
+            className="rounded-xl border p-1 flex gap-1"
+            style={{ backgroundColor: currentAppTheme.cardSecondaryHex, borderColor: currentAppTheme.cardBorderHex }}
+            role="group"
+            aria-label="Dashboard theme"
+          >
+            {FLAGSHIP_THEMES.map(family => {
+              const isActive = family.id === activeThemeId;
+              return (
+                <button
+                  key={family.id}
+                  type="button"
+                  onClick={() => onSelectAppTheme(family.id)}
+                  aria-pressed={isActive}
+                  className="flex-1 px-1 py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer truncate"
+                  style={{
+                    backgroundColor: isActive ? currentAppTheme.accentHex : 'transparent',
+                    color: isActive ? '#ffffff' : currentAppTheme.textMutedHex,
+                    textShadow: isActive ? '0 1px 2px rgba(0,0,0,0.4)' : 'none'
+                  }}
+                >
+                  {family.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col' : ''}`}>
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? 'Mute sounds' : 'Enable sounds'}
+            title={soundEnabled ? 'Sound on' : 'Sound off'}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 p-2 rounded-lg border transition hover:opacity-85 cursor-pointer"
+            style={{
+              backgroundColor: currentAppTheme.cardSecondaryHex,
+              borderColor: currentAppTheme.cardBorderHex,
+              color: soundEnabled ? currentAppTheme.accentHex : currentAppTheme.textMutedHex
+            }}
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerOpen(false);
-                onOpenShortcuts();
-              }}
-              aria-label="Keyboard shortcuts"
-              className="inline-flex p-2 rounded-lg border transition hover:opacity-80 cursor-pointer"
-              style={{
-                backgroundColor: currentAppTheme.cardSecondaryHex,
-                borderColor: currentAppTheme.cardBorderHex,
-                color: currentAppTheme.textPrimary
-              }}
-              title="Keyboard Shortcuts (?)"
-            >
-              <Keyboard className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerOpen(false);
-                onOpenSettings(undefined);
-              }}
-              aria-label="Open settings"
-              className="inline-flex p-2 rounded-lg border transition hover:opacity-80 cursor-pointer"
-              style={{
-                backgroundColor: currentAppTheme.cardSecondaryHex,
-                borderColor: currentAppTheme.cardBorderHex,
-                color: currentAppTheme.textPrimary
-              }}
-              title="Customization & Settings (,)"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDrawerOpen(false);
+              onOpenSettings(undefined);
+            }}
+            aria-label="Open settings"
+            title="Settings (,)"
+            className="flex-1 inline-flex items-center justify-center p-2 rounded-lg border transition hover:opacity-85 cursor-pointer"
+            style={{
+              backgroundColor: currentAppTheme.cardSecondaryHex,
+              borderColor: currentAppTheme.cardBorderHex,
+              color: currentAppTheme.textPrimary
+            }}
+          >
+            <Settings className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div
-      className="relative isolate min-h-screen flex"
-      style={{
-        color: 'var(--gm-text)'
-      }}
-    >
+    <div className="relative isolate min-h-screen flex" style={{ color: 'var(--gm-text)' }}>
       <div
         aria-hidden="true"
         className="fixed inset-0 -z-10 pointer-events-none"
@@ -391,23 +432,25 @@ export const DesktopView: React.FC<AppViewProps> = ({
         }}
       />
 
-      {/* Desktop Left Navigation Sidebar (Chess.com / Lichess Architecture) */}
+      {/* Desktop left navigation sidebar (collapsible) */}
       <aside
-        className="hidden lg:flex lg:flex-col w-56 xl:w-60 shrink-0 sticky top-0 h-screen border-r z-30"
+        className={`hidden lg:flex lg:flex-col shrink-0 sticky top-0 h-screen border-r z-30 transition-[width] duration-300 ${
+          collapsed ? 'w-[68px]' : 'w-56 xl:w-60'
+        }`}
         style={{
           backgroundColor: currentAppTheme.cardHex,
           borderColor: currentAppTheme.cardBorderHex
         }}
       >
-        {SidebarContent}
+        {renderSidebar(collapsed, false)}
       </aside>
 
-      {/* Responsive Slide-over Navigation Drawer for Tablets & Phones */}
+      {/* Slide-over navigation for tablets & phones */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/65 backdrop-blur-xs flex"
-          onMouseDown={e => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
+          className="fixed inset-0 z-50 lg:hidden bg-black/65 backdrop-blur-sm flex"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget) setDrawerOpen(false);
           }}
         >
           <aside
@@ -417,15 +460,15 @@ export const DesktopView: React.FC<AppViewProps> = ({
               borderColor: currentAppTheme.cardBorderHex
             }}
           >
-            {SidebarContent}
+            {renderSidebar(false, true)}
           </aside>
         </div>
       )}
 
-      {/* Right Content Shell: Slim Contextual Top Utility Bar + Workspace */}
+      {/* Content shell */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header
-          className="sticky top-0 z-20 h-14 border-b backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-3"
+          className="sticky top-0 z-20 h-14 border-b backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3"
           style={{ backgroundColor: 'var(--gm-header)', borderColor: 'var(--gm-border)' }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -443,34 +486,15 @@ export const DesktopView: React.FC<AppViewProps> = ({
               <Menu className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => onSelectTab('home')}
-              className="lg:hidden flex items-center gap-2 min-w-0 cursor-pointer"
-            >
-              <div
-                className="w-7 h-7 rounded-lg flex items-center justify-center p-1 shrink-0"
-                style={{
-                  backgroundColor: currentAppTheme.cardSecondaryHex,
-                  border: `1px solid ${currentAppTheme.accentHex}55`
-                }}
-              >
-                <ChessPieceIcon type="n" color="w" set={profile.settings.pieceSet} />
-              </div>
-              <span className="font-display font-extrabold text-sm truncate" style={{ color: currentAppTheme.textPrimary }}>
-                GM Studio
-              </span>
-            </button>
-
             <span
-              className="hidden lg:inline font-display font-bold text-sm tracking-tight truncate"
+              className="font-display font-bold text-sm tracking-tight truncate"
               style={{ color: currentAppTheme.textPrimary }}
             >
               {TAB_TITLES[activeTab]}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <GlobalSearch
               iconOnly
               matches={matches}
@@ -480,19 +504,6 @@ export const DesktopView: React.FC<AppViewProps> = ({
               onExecuteHelpAction={onGlobalHelpAction}
             />
 
-            <button
-              type="button"
-              onClick={onOpenApkModal}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90 cursor-pointer whitespace-nowrap"
-              style={{
-                backgroundColor: currentAppTheme.accentHex,
-                color: currentAppTheme.accentTextHex
-              }}
-            >
-              <Smartphone className="w-3.5 h-3.5 shrink-0" />
-              <span>APK</span>
-            </button>
-
             {profile.settings.batterySaver && (
               <span
                 className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold"
@@ -500,7 +511,6 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 title="Battery Saver Mode Active"
               >
                 <BatteryCharging className="w-3.5 h-3.5" />
-                <span>Eco</span>
               </span>
             )}
 
@@ -510,51 +520,44 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 title="Offline · Local Encrypted Vault"
               >
                 <WifiOff className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Offline</span>
               </span>
             )}
 
+            {/* Single account / profile badge — the only sign-in surface in the header */}
             <button
               type="button"
               onClick={onOpenAuthModal}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition hover:opacity-85 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border text-xs font-bold transition hover:opacity-90 cursor-pointer whitespace-nowrap"
               style={{
-                backgroundColor: firebaseUser ? `${currentAppTheme.accentHex}16` : currentAppTheme.cardSecondaryHex,
-                borderColor: firebaseUser ? `${currentAppTheme.accentHex}55` : currentAppTheme.cardBorderHex,
+                backgroundColor: firebaseUser ? `${currentAppTheme.accentHex}14` : currentAppTheme.cardSecondaryHex,
+                borderColor: firebaseUser ? `${currentAppTheme.accentHex}50` : currentAppTheme.cardBorderHex,
                 color: currentAppTheme.textPrimary
               }}
-              title={firebaseUser ? 'Manage Google Account & Online Classic Ratings' : 'Sign Up / Sign In with Google for Online Classic Chess'}
+              title={firebaseUser ? 'Manage account & online ratings' : 'Sign in with Google'}
             >
-              {firebaseUser ? (
-                <UserCheck className="w-3.5 h-3.5 shrink-0" style={{ color: currentAppTheme.accentHex }} />
-              ) : (
-                <Globe className="w-3.5 h-3.5 shrink-0" style={{ color: currentAppTheme.accentHex }} />
-              )}
-              <span className="hidden sm:inline">
-                {firebaseUser ? (publicProfile?.username || 'Online Account') : 'Sign In'}
+              <span
+                className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-mono text-[10px] font-extrabold"
+                style={{
+                  backgroundColor: firebaseUser ? currentAppTheme.accentHex : currentAppTheme.cardHex,
+                  color: firebaseUser ? '#ffffff' : currentAppTheme.textMutedHex,
+                  border: `1px solid ${currentAppTheme.cardBorderHex}`
+                }}
+              >
+                {firebaseUser ? <UserCheck className="w-3.5 h-3.5" /> : 'G'}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectTab('dashboard')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-bold tabular-nums hover:opacity-85 transition whitespace-nowrap cursor-pointer"
-              style={{
-                backgroundColor: currentAppTheme.cardSecondaryHex,
-                borderColor: currentAppTheme.cardBorderHex,
-                color: currentAppTheme.textPrimary
-              }}
-              title="View Profile & Rating Archive"
-            >
-              <span className="hidden md:inline font-sans font-semibold">{profile.username}</span>
-              <span className="hidden md:inline" style={{ color: currentAppTheme.textMutedHex }}>·</span>
-              <span style={{ color: currentAppTheme.accentHex }}>{displayHeaderRapidElo} Elo</span>
+              <span className="max-w-[110px] truncate">
+                {firebaseUser ? publicProfile?.username || profile.username : 'Sign In'}
+              </span>
+              {firebaseUser && (
+                <span className="font-mono text-[10px] tabular-nums hidden sm:inline" style={{ color: currentAppTheme.accentHex }}>
+                  {displayHeaderRapidElo}
+                </span>
+              )}
             </button>
           </div>
         </header>
 
-        {/* Main Workspace */}
-        <main className="flex-1 pb-10">
+        <main className="flex-1 pb-24 lg:pb-10">
           {activeTab === 'home' && (
             <HomeView
               profile={profile}
@@ -566,6 +569,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
               onOpenTrainSection={onOpenTrainSection}
               onReviewGame={onRunGameReview}
               onOpenApkModal={onOpenApkModal}
+              onChallengeBot={onChallengeBot}
             />
           )}
 
@@ -650,26 +654,24 @@ export const DesktopView: React.FC<AppViewProps> = ({
           )}
         </main>
 
-        {/* Site Legal & Copyright Footer */}
+        {/* Legal footer */}
         <footer
-          className="border-t px-4 sm:px-6 py-4 text-xs"
+          className="border-t px-4 sm:px-6 py-3 pb-20 lg:pb-3 text-[11px]"
           style={{
             borderColor: currentAppTheme.cardBorderHex,
             color: currentAppTheme.textMutedHex
           }}
         >
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-center sm:text-left">
-              © 2026 Grandmaster Studio. All rights reserved.
-            </div>
-            <nav aria-label="Legal and platform links" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div className="text-center sm:text-left">© 2026 Grandmaster Studio. All rights reserved.</div>
+            <nav aria-label="Legal and platform links" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
               <button
                 type="button"
                 onClick={() => onOpenLegalModal('privacy')}
                 className="hover:underline cursor-pointer transition"
                 style={{ color: currentAppTheme.textSecondary }}
               >
-                Privacy Policy
+                Privacy
               </button>
               <button
                 type="button"
@@ -677,7 +679,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 className="hover:underline cursor-pointer transition"
                 style={{ color: currentAppTheme.textSecondary }}
               >
-                Terms of Service
+                Terms
               </button>
               <button
                 type="button"
@@ -685,7 +687,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 className="hover:underline cursor-pointer transition"
                 style={{ color: currentAppTheme.textSecondary }}
               >
-                Refund Policy
+                Refund
               </button>
               <button
                 type="button"
@@ -693,7 +695,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 className="hover:underline cursor-pointer transition"
                 style={{ color: currentAppTheme.textSecondary }}
               >
-                SDKs &amp; Keys
+                SDKs
               </button>
               <button
                 type="button"
@@ -701,7 +703,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 className="hover:underline cursor-pointer transition"
                 style={{ color: currentAppTheme.textSecondary }}
               >
-                Cookie Preferences
+                Cookies
               </button>
               <button
                 type="button"
@@ -709,20 +711,56 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 className="hover:underline cursor-pointer transition"
                 style={{ color: currentAppTheme.textSecondary }}
               >
-                Licenses &amp; Copyright
-              </button>
-              <button
-                type="button"
-                onClick={onOpenApkModal}
-                className="hover:underline cursor-pointer transition"
-                style={{ color: currentAppTheme.accentHex }}
-              >
-                Android APK
+                Licenses
               </button>
             </nav>
           </div>
         </footer>
       </div>
+
+      {/* Android / mobile thumb navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-md gm-mobile-nav"
+        style={{ backgroundColor: currentAppTheme.cardHex, borderColor: currentAppTheme.cardBorderHex }}
+      >
+        <div className="flex items-stretch h-14">
+          {MOBILE_TABS.map(tab => {
+            const isActive = activeTab === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleNavClick(tab.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className="relative flex-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                style={{ color: isActive ? currentAppTheme.accentHex : currentAppTheme.textMutedHex }}
+              >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-[2px] w-7 rounded-full"
+                    style={{ backgroundColor: currentAppTheme.accentHex }}
+                  />
+                )}
+                <Icon className="w-[19px] h-[19px]" />
+                <span className="text-[9px] font-bold tracking-wide">{tab.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="relative flex-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+            style={{ color: currentAppTheme.textMutedHex }}
+            aria-label="More destinations"
+          >
+            <LayoutGrid className="w-[19px] h-[19px]" />
+            <span className="text-[9px] font-bold tracking-wide">More</span>
+          </button>
+        </div>
+      </nav>
 
       <AchievementToast
         achievement={activeToast}
@@ -733,7 +771,6 @@ export const DesktopView: React.FC<AppViewProps> = ({
         }}
       />
 
-      {/* Settings & Customization Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
         initialTab={settingsInitialTab}
@@ -761,7 +798,6 @@ export const DesktopView: React.FC<AppViewProps> = ({
         }}
       />
 
-      {/* Android App & APK Download Modal */}
       <AndroidAppModal
         isOpen={isApkModalOpen}
         onClose={onCloseApkModal}
@@ -769,7 +805,6 @@ export const DesktopView: React.FC<AppViewProps> = ({
         playerElo={profile.ratings.rapid}
       />
 
-      {/* Keyboard Shortcuts Overlay */}
       <KeyboardShortcutsModal
         isOpen={isShortcutsOpen}
         onClose={onCloseShortcuts}
@@ -778,14 +813,8 @@ export const DesktopView: React.FC<AppViewProps> = ({
         onToggleSetting={onToggleShortcutSetting}
       />
 
-      {/* Privacy Policy, Terms of Service, Refund Policy, SDKs & Copyright Modal */}
-      <LegalModal
-        isOpen={isLegalModalOpen}
-        initialTab={legalInitialTab}
-        onClose={onCloseLegalModal}
-      />
+      <LegalModal isOpen={isLegalModalOpen} initialTab={legalInitialTab} onClose={onCloseLegalModal} />
 
-      {/* Google Sign-Up / Sign-In, Age Check, Easy Cancel & Delete Account Modal */}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={onCloseAuthModal}
@@ -797,7 +826,6 @@ export const DesktopView: React.FC<AppViewProps> = ({
         onPublicProfileUpdated={onPublicProfileUpdated}
       />
 
-      {/* Persistent Cookie Consent & Preferences Banner */}
       <CookieConsentBanner
         isOpen={isCookieBannerOpen}
         currentConsent={cookieConsent}

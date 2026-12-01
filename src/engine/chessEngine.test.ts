@@ -139,7 +139,7 @@ test('Bot profiles are configured with valid depth and elo', () => {
   }
 });
 
-test('15 classic + 15 signature boards, 10 app themes (dark & light), and 15 piece sets are configured', async () => {
+test('15 classic + 15 signature boards, 11 app themes (dark & light), and 15 piece sets are configured', async () => {
   const {
     ALL_15_BOARD_THEMES,
     APP_THEME_FAMILIES,
@@ -162,10 +162,10 @@ test('15 classic + 15 signature boards, 10 app themes (dark & light), and 15 pie
     assert.equal(getBoardTheme(b.id).name, b.name);
   }
 
-  // Verify 10 App Themes, each with a dark and a light mode
-  assert.equal(APP_THEME_FAMILIES.length, 10, 'Should have exactly 10 app themes');
+  // Verify 11 App Themes (Charcoal Pro + the legacy 10), each with a dark and a light mode
+  assert.equal(APP_THEME_FAMILIES.length, 11, 'Should have exactly 11 app themes');
   const themeIds = new Set(APP_THEME_FAMILIES.map(t => t.id));
-  assert.equal(themeIds.size, 10, 'All 10 app theme IDs must be unique');
+  assert.equal(themeIds.size, 11, 'All 11 app theme IDs must be unique');
   for (const f of APP_THEME_FAMILIES) {
     assert.ok(f.name && f.name.length > 0);
     for (const mode of ['dark', 'light'] as const) {
@@ -184,6 +184,12 @@ test('15 classic + 15 signature boards, 10 app themes (dark & light), and 15 pie
     assert.equal(sig.pieceSet, p.id);
     assert.ok(sig.frame, `${p.id} signature board needs a frame`);
   }
+
+  // Charcoal Pro is the flagship neutral dashboard palette
+  const charcoal = getAppTheme('charcoal_pro', 'dark');
+  assert.equal(charcoal.bgHex, '#302e2b');
+  assert.equal(charcoal.cardHex, '#262421');
+  assert.equal(charcoal.accentHex, '#81b64c');
 
   // Legacy single-mode theme ids migrate to a family + mode
   const migrated = normalizeThemeSettings({ appTheme: 'rose_light' } as unknown as Partial<import('../types/chess').UserSettings>);

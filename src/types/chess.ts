@@ -287,6 +287,7 @@ export type BoardThemeId =
 
 /** 10 theme families; each renders in dark or light via `colorMode`. */
 export type AppThemeId =
+  | 'charcoal_pro'
   | 'emerald_studio'
   | 'carbon_volt'
   | 'synthwave'

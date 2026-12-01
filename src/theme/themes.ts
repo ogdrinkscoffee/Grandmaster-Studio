@@ -690,6 +690,25 @@ const DRAFT_GRID = (rgb: string, minor: number, major: number) =>
 
 export const APP_THEME_FAMILIES: AppThemeFamily[] = [
   {
+    id: 'charcoal_pro', name: 'Charcoal Pro', description: 'Neutral charcoal surfaces with signature chess green and tactile 3D depth',
+    dark: {
+      bgHex: '#302e2b', headerHex: 'rgba(38, 36, 33, 0.92)', cardHex: '#262421', cardSecondaryHex: '#383531',
+      cardBorderHex: 'rgba(255, 255, 255, 0.08)', accentHex: '#81b64c', accent2Hex: '#45753c', accentTextHex: '#ffffff',
+      textPrimary: '#f5f4f2', textSecondary: '#b9b5ae', textMutedHex: '#8d8983', surfaceHoverHex: '#383531',
+      bgGradient: [
+        glow('8%', '-12%', 'rgba(129,182,76,0.10)', '1100px', '620px'),
+        glow('100%', '0%', 'rgba(129,182,76,0.05)'),
+        'linear-gradient(180deg, rgba(0,0,0,0.16) 0%, transparent 28%, transparent 78%, rgba(0,0,0,0.22) 100%)'
+      ].join(', ')
+    },
+    light: {
+      bgHex: '#f4f2ee', headerHex: 'rgba(255, 255, 255, 0.86)', cardHex: '#ffffff', cardSecondaryHex: '#efece6',
+      cardBorderHex: 'rgba(38, 36, 33, 0.12)', accentHex: '#6a9c3c', accent2Hex: '#45753c', accentTextHex: '#ffffff',
+      textPrimary: '#26241f', textSecondary: '#57534b', textMutedHex: '#7d786f', surfaceHoverHex: '#e9e5de',
+      bgGradient: [glow('8%', '-12%', 'rgba(129,182,76,0.14)', '1100px', '620px')].join(', ')
+    }
+  },
+  {
     id: 'emerald_studio', name: 'Emerald Studio', description: 'Tournament emerald with a cool cyan aurora',
     dark: {
       bgHex: '#070b12', headerHex: 'rgba(9, 14, 22, 0.78)', cardHex: '#0f1622', cardSecondaryHex: '#162132',
