@@ -11,7 +11,7 @@ export const AchievementsPanel: React.FC<{ statuses: AchievementStatus[] }> = ({
   const unlockedCount = statuses.filter(s => s.unlocked).length;
 
   return (
-    <div className="rounded-xl p-5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+    <div className="gm-panel rounded-xl p-5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Award className="w-4 h-4" style={{ color: theme.accentHex }} />

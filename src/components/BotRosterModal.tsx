@@ -133,7 +133,7 @@ export const BotRosterModal: React.FC<BotRosterModalProps> = ({
       aria-label="Play Bots Roster"
     >
       <div
-        className="border rounded-2xl max-w-5xl w-full shadow-2xl animate-modal-reveal flex flex-col max-h-[90vh] overflow-hidden"
+        className="gm-panel border rounded-2xl max-w-5xl w-full shadow-2xl animate-modal-reveal flex flex-col max-h-[90vh] overflow-hidden"
         style={{
           backgroundColor: theme.cardHex,
           borderColor: theme.cardBorderHex,

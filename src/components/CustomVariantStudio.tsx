@@ -26,6 +26,7 @@ import { engineGetCustomAIMove } from '../engine/engineClient';
 import { CHESS_VARIANTS } from '../engine/variants';
 import { ChessPieceIcon } from './ChessPieces';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import {
   Sliders,
   Play,
@@ -54,6 +55,7 @@ export const CustomVariantStudio: React.FC<CustomVariantStudioProps> = ({
   onPlayInMainArena
 }) => {
   const { theme, boardTheme, pieceSet } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
 
   const [savedVariants, setSavedVariants] = useState<CustomVariantConfig[]>(() => {
     try {
@@ -354,10 +356,10 @@ export const CustomVariantStudio: React.FC<CustomVariantStudioProps> = ({
       : null;
 
   return (
-    <div className="flex flex-col gap-5" style={{ color: theme.textPrimary }}>
+    <div ref={viewRef} className="gm-stage flex flex-col gap-5" style={{ color: theme.textPrimary }}>
       {/* Studio Sub-Navigation Strip */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border"
+        className="gm-panel flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border"
         style={{
           backgroundColor: theme.cardHex,
           borderColor: theme.cardBorderHex
@@ -399,7 +401,7 @@ export const CustomVariantStudio: React.FC<CustomVariantStudioProps> = ({
           <button
             type="button"
             onClick={handleCreateBlankFromScratch}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition hover:opacity-80"
+            className="gm-3d-btn-surface gm-3d-compact flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition hover:opacity-80"
             style={{
               backgroundColor: theme.cardSecondaryHex,
               borderColor: theme.cardBorderHex,
@@ -472,7 +474,7 @@ export const CustomVariantStudio: React.FC<CustomVariantStudioProps> = ({
 
       {saveSuccessMsg && (
         <div
-          className="px-4 py-2.5 rounded-xl border flex items-center gap-2 text-xs font-bold"
+          className="gm-3d-btn-surface px-4 py-2.5 rounded-xl border flex items-center gap-2 text-xs font-bold"
           style={{
             backgroundColor: `${theme.accentHex}15`,
             borderColor: theme.accentHex,

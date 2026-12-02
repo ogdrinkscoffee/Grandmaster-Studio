@@ -255,7 +255,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-modal-title"
-        className="rounded-2xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl max-h-[92vh] flex flex-col"
+        className="gm-panel rounded-2xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl max-h-[92vh] flex flex-col"
         style={{
           backgroundColor: currentTheme.cardHex,
           border: `1px solid ${currentTheme.cardBorderHex}`,
@@ -287,11 +287,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 py-3 overflow-x-auto scrollbar-none text-xs font-semibold" style={{ borderBottom: `1px solid ${currentTheme.cardBorderHex}` }}>
+        <div className="flex flex-wrap items-center gap-2 py-3 overflow-x-auto scrollbar-none text-xs font-semibold" style={{ borderBottom: `1px solid ${currentTheme.cardBorderHex}` }}>
           <button
             type="button"
             onClick={() => setActiveTab('customization')}
-            className="px-4 py-2 rounded-xl flex items-center gap-2 transition"
+            className={`${activeTab === 'customization' ? 'gm-3d-btn' : 'gm-3d-btn-surface'} px-4 py-2 rounded-xl flex items-center gap-2 transition`}
             style={
               activeTab === 'customization'
                 ? {
@@ -313,7 +313,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('gameplay')}
-            className="px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition whitespace-nowrap"
+            className={`${activeTab === 'gameplay' ? 'gm-3d-btn' : 'gm-3d-btn-surface'} px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition whitespace-nowrap`}
             style={
               activeTab === 'gameplay'
                 ? {
@@ -335,7 +335,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('sync')}
-            className="px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition whitespace-nowrap"
+            className={`${activeTab === 'sync' ? 'gm-3d-btn' : 'gm-3d-btn-surface'} px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition whitespace-nowrap`}
             style={
               activeTab === 'sync'
                 ? {

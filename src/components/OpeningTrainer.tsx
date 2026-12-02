@@ -3,6 +3,7 @@ import { Chess, Square } from 'chess.js';
 import { BookOpen, Check, ChevronRight, Eye, GraduationCap, RotateCcw, Star, X } from 'lucide-react';
 import { ChessBoard, getBoardMaxWidthPx } from './ChessBoard';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { sounds } from '../utils/sound';
 import {
   MASTERY_TARGET,
@@ -44,6 +45,7 @@ function playMoveSound(san: string) {
 
 export const OpeningTrainer: React.FC = () => {
   const { theme, settings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const [lineId, setLineId] = useState<string>(OPENING_REPERTOIRE[0].id);
   const [mode, setMode] = useState<TrainerMode>('learn');
   const [ply, setPly] = useState(0);
@@ -236,11 +238,11 @@ export const OpeningTrainer: React.FC = () => {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div ref={viewRef} className="gm-stage grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Board */}
       <div className="lg:col-span-7 flex flex-col items-center gap-2.5">
         <div
-          className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-semibold"
+          className="gm-panel w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-semibold"
           style={{ maxWidth: plateMaxWidth, backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
         >
           <span style={{ color: theme.textPrimary }}>
@@ -272,7 +274,7 @@ export const OpeningTrainer: React.FC = () => {
 
       {/* Panel */}
       <div className="lg:col-span-5 flex flex-col gap-4">
-        <div className="rounded-xl p-4 flex flex-col gap-3" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+        <div data-gm-enter className="gm-panel rounded-xl p-4 flex flex-col gap-3" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[10px] font-mono font-bold" style={{ color: theme.accentHex }}>
@@ -315,11 +317,11 @@ export const OpeningTrainer: React.FC = () => {
                   role="radio"
                   aria-checked={active}
                   onClick={() => setMode(opt.id)}
-                  className="flex flex-col items-center py-1.5 rounded-md transition"
+                  className={`${active ? 'gm-3d-btn gm-3d-compact' : ''} flex flex-col items-center py-1.5 rounded-md transition`}
                   style={active ? { backgroundColor: theme.accentHex, color: theme.accentTextHex } : { color: theme.textSecondary }}
                 >
                   <span className="flex items-center gap-1.5 text-xs font-bold">
-                    {opt.icon}
+                    <span className="gm-icon3d">{opt.icon}</span>
                     {opt.label}
                   </span>
                   <span className="text-[10px] opacity-80">{opt.hint}</span>
@@ -362,28 +364,32 @@ export const OpeningTrainer: React.FC = () => {
             <button
               type="button"
               onClick={resetLine}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold border transition hover:opacity-80"
+              className="gm-3d-btn-surface flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold border transition hover:opacity-80"
               style={{ borderColor: theme.cardBorderHex, color: theme.textPrimary }}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="gm-icon3d gm-icon-spin">
+                <RotateCcw className="w-3.5 h-3.5" />
+              </span>
               Restart line
             </button>
             {isComplete && (
               <button
                 type="button"
                 onClick={goToNextLine}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition hover:opacity-90"
+                className="gm-3d-btn flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition hover:opacity-90"
                 style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
               >
                 Next opening
-                <ChevronRight className="w-3.5 h-3.5" />
+                <span className="gm-icon3d">
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </span>
               </button>
             )}
           </div>
         </div>
 
         {/* Repertoire */}
-        <div className="rounded-xl p-2 flex flex-col gap-2 max-h-[26rem] overflow-y-auto" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+        <div className="gm-panel rounded-xl p-2 flex flex-col gap-2 max-h-[26rem] overflow-y-auto" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
           {renderLineGroup('w', 'Play as White')}
           {renderLineGroup('b', 'Play as Black')}
         </div>

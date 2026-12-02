@@ -136,7 +136,7 @@ export const AndroidAppModal: React.FC<AndroidAppModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="android-apk-modal-title"
-        className="rounded-2xl max-w-5xl w-full p-5 sm:p-7 shadow-2xl border max-h-[92vh] overflow-y-auto animate-modal-reveal"
+        className="gm-panel rounded-2xl max-w-5xl w-full p-5 sm:p-7 shadow-2xl border max-h-[92vh] overflow-y-auto animate-modal-reveal"
         style={{
           backgroundColor: theme.cardHex,
           borderColor: theme.cardBorderHex,
@@ -406,7 +406,7 @@ export const AndroidAppModal: React.FC<AndroidAppModalProps> = ({
                 <button
                   type="button"
                   onClick={handleInstallWebApk}
-                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-[13px] transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap min-w-0"
+                  className="gm-3d-btn inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-[13px] transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap min-w-0"
                   style={{
                     backgroundColor: theme.accentHex,
                     color: theme.accentTextHex

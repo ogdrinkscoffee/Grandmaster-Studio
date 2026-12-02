@@ -20,6 +20,7 @@ import {
   X
 } from 'lucide-react';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { CustomVariantStudio } from './CustomVariantStudio';
 
 /** Card/modal titles drop parenthetical subtitles, e.g. 'Chess960 (Fischer Random)' → 'Chess960'. */
@@ -78,6 +79,7 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
   onPlayCustomInArena
 }) => {
   const { theme, pieceSet } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const [activeSubTab, setActiveSubTab] = useState<'catalog' | 'custom'>(initialSubTab);
   const [studioSeedConfig, setStudioSeedConfig] = useState<CustomVariantConfig | null>(initialCustomConfig);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -149,12 +151,14 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
 
   return (
     <div
-      className="flex flex-col gap-5 max-w-7xl mx-auto px-3 sm:px-6 py-4"
+      ref={viewRef}
+      className="gm-stage flex flex-col gap-5 max-w-7xl mx-auto px-3 sm:px-6 py-4"
       style={{ color: theme.textPrimary }}
     >
       {/* Top Header & Mode Switcher */}
       <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border"
+        data-gm-enter
+        className="gm-panel flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border"
         style={{
           backgroundColor: theme.cardHex,
           borderColor: theme.cardBorderHex
@@ -180,7 +184,7 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubTab('catalog')}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition"
+            className={`${activeSubTab === 'catalog' ? 'gm-3d-btn gm-3d-compact' : ''} flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition`}
             style={{
               backgroundColor: activeSubTab === 'catalog' ? theme.accentHex : 'transparent',
               color: activeSubTab === 'catalog' ? theme.accentTextHex : theme.textSecondary
@@ -193,7 +197,7 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubTab('custom')}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition"
+            className={`${activeSubTab === 'custom' ? 'gm-3d-btn gm-3d-compact' : ''} flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition`}
             style={{
               backgroundColor: activeSubTab === 'custom' ? theme.accentHex : 'transparent',
               color: activeSubTab === 'custom' ? theme.accentTextHex : theme.textSecondary
@@ -210,7 +214,7 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
         <>
           {/* Filter & Search Bar */}
           <div
-            className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 rounded-xl border"
+            className="gm-panel flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 rounded-xl border"
             style={{
               backgroundColor: theme.cardHex,
               borderColor: theme.cardBorderHex
@@ -225,7 +229,7 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition"
+                    className={`${isActive ? 'gm-3d-btn' : 'gm-3d-btn-surface'} gm-3d-compact px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition`}
                     style={{
                       backgroundColor: isActive ? theme.accentHex : theme.cardSecondaryHex,
                       color: isActive ? theme.accentTextHex : theme.textSecondary
@@ -257,13 +261,15 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
               <button
                 type="button"
                 onClick={handleCreateFromScratch}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition hover:opacity-90"
+                className="gm-3d-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition hover:opacity-90"
                 style={{
                   backgroundColor: theme.accentHex,
                   color: theme.accentTextHex
                 }}
               >
-                <Plus className="w-3.5 h-3.5" />
+                <span className="gm-icon3d gm-icon-pulse">
+                  <Plus className="w-3.5 h-3.5" />
+                </span>
                 <span>Create from Scratch</span>
               </button>
             </div>
@@ -391,7 +397,7 @@ export const VariantsView: React.FC<VariantsViewProps> = ({
       {activeModalVariant && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div
-            className="rounded-2xl max-w-md w-full p-6 shadow-2xl border flex flex-col gap-4 animate-modal-reveal"
+            className="gm-panel rounded-2xl max-w-md w-full p-6 shadow-2xl border flex flex-col gap-4 animate-modal-reveal"
             style={{
               backgroundColor: theme.cardHex,
               borderColor: theme.cardBorderHex,

@@ -148,7 +148,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         <button
           type="button"
           onClick={() => onSelectConsent('all')}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition hover:opacity-90 cursor-pointer"
+          className="gm-3d-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition hover:opacity-90 cursor-pointer"
           style={{
             backgroundColor: theme.accentHex,
             color: theme.accentTextHex
@@ -161,7 +161,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         <button
           type="button"
           onClick={() => onSelectConsent('essential')}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition hover:opacity-85 cursor-pointer"
+          className="gm-3d-btn-surface inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition hover:opacity-85 cursor-pointer"
           style={{
             backgroundColor: theme.cardSecondaryHex,
             borderColor: theme.cardBorderHex,

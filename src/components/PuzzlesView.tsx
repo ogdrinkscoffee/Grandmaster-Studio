@@ -38,6 +38,7 @@ import {
   Check
 } from 'lucide-react';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { getCachedDailyPuzzle } from '../engine/puzzles';
 import {
   DailyStreakSummary,
@@ -67,6 +68,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
   onRatingChange
 }) => {
   const { theme: currentTheme, settings: appSettings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const boardPlateMaxWidth = `${getBoardMaxWidthPx(appSettings.boardSize)}px`;
 
   // Persistent Spaced Review Queue (Chessable MoveTrainer style)
@@ -775,10 +777,11 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-5 max-w-6xl mx-auto px-3 sm:px-6 py-4" style={{ color: currentTheme.textPrimary }}>
+    <div ref={viewRef} className="gm-stage flex flex-col gap-5 max-w-6xl mx-auto px-3 sm:px-6 py-4" style={{ color: currentTheme.textPrimary }}>
       {/* Header + Telemetry */}
       <div
-        className="flex flex-wrap items-center justify-between gap-4 p-5 rounded-xl border"
+        data-gm-enter
+        className="gm-panel flex flex-wrap items-center justify-between gap-4 p-5 rounded-xl border"
         style={{
           backgroundColor: currentTheme.cardHex,
           borderColor: currentTheme.cardBorderHex
@@ -831,7 +834,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
 
       {/* Mode Switcher + Theme Filters */}
       <div
-        className="rounded-xl p-3.5 border flex flex-col gap-3"
+        className="gm-panel rounded-xl p-3.5 border flex flex-col gap-3"
         style={{
           backgroundColor: currentTheme.cardHex,
           borderColor: currentTheme.cardBorderHex
@@ -850,7 +853,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('adaptive')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition"
+                className={`${mode === 'adaptive' ? 'gm-3d-btn gm-3d-compact' : ''} flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition`}
                 style={{
                   backgroundColor: mode === 'adaptive' ? currentTheme.accentHex : 'transparent',
                   color: mode === 'adaptive' ? currentTheme.accentTextHex : currentTheme.textSecondary
@@ -863,7 +866,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('rush')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition whitespace-nowrap"
+                className={`${mode === 'rush' ? 'gm-3d-btn gm-3d-compact' : ''} flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition whitespace-nowrap`}
                 style={{
                   backgroundColor: mode === 'rush' ? currentTheme.accentHex : 'transparent',
                   color: mode === 'rush' ? currentTheme.accentTextHex : currentTheme.textSecondary
@@ -876,7 +879,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('review')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition"
+                className={`${mode === 'review' ? 'gm-3d-btn gm-3d-compact' : ''} flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition`}
                 style={{
                   backgroundColor: mode === 'review' ? currentTheme.accentHex : 'transparent',
                   color: mode === 'review' ? currentTheme.accentTextHex : currentTheme.textSecondary
@@ -1150,7 +1153,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => startRushRun()}
-                    className="flex-1 py-2 rounded-lg text-xs font-bold"
+                    className="gm-3d-btn flex-1 py-2 rounded-lg text-xs font-bold"
                     style={{ backgroundColor: currentTheme.accentHex, color: currentTheme.accentTextHex }}
                   >
                     Play Rush Again
@@ -1159,7 +1162,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => switchMode('review')}
-                      className="flex-1 py-2 rounded-lg text-xs font-semibold border"
+                      className="gm-3d-btn-surface flex-1 py-2 rounded-lg text-xs font-semibold border"
                       style={{
                         backgroundColor: currentTheme.cardSecondaryHex,
                         borderColor: currentTheme.cardBorderHex,
@@ -1439,7 +1442,7 @@ export const PuzzlesView: React.FC<PuzzlesViewProps> = ({
                 <button
                   type="button"
                   onClick={handleNextPuzzle}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold transition hover:opacity-90"
+                  className="gm-3d-btn w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold transition hover:opacity-90"
                   style={{
                     backgroundColor: currentTheme.accentHex,
                     color: currentTheme.accentTextHex

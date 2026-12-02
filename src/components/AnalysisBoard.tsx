@@ -15,13 +15,17 @@ import {
   SkipBack,
   SkipForward,
   Swords,
-  Zap
+  Zap,
+  Eye,
+  EyeOff,
+  SlidersHorizontal
 } from 'lucide-react';
 import { ChessBoard, getBoardMaxWidthPx } from './ChessBoard';
 import { EvalBar } from './EvalBar';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { sounds } from '../utils/sound';
-import { EngineLine, formatEvaluation } from '../engine/chessEngine';
+import { EngineLine, formatEvaluation, getThreatenedSquares } from '../engine/chessEngine';
 import { engineTopLines } from '../engine/engineClient';
 import { detectOpening, getOpeningContinuations } from '../engine/openings';
 
@@ -33,7 +37,30 @@ interface PlayedMove {
 }
 
 const START_FEN = new Chess().fen();
-const ANALYSIS_TIME_MS = 900;
+
+interface AnalysisSettings {
+  lineCount: number;
+  thinkMs: number;
+  showThreats: boolean;
+}
+
+const ANALYSIS_SETTINGS_KEY = 'gm_analysis_settings_v1';
+const DEFAULT_ANALYSIS_SETTINGS: AnalysisSettings = {
+  lineCount: 3,
+  thinkMs: 900,
+  showThreats: false
+};
+
+function loadAnalysisSettings(): AnalysisSettings {
+  try {
+    const raw = localStorage.getItem(ANALYSIS_SETTINGS_KEY);
+    if (!raw) return DEFAULT_ANALYSIS_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<AnalysisSettings>;
+    return { ...DEFAULT_ANALYSIS_SETTINGS, ...parsed };
+  } catch {
+    return DEFAULT_ANALYSIS_SETTINGS;
+  }
+}
 
 const PRESETS: { label: string; fen: string }[] = [
   { label: 'Start', fen: START_FEN },
@@ -73,6 +100,7 @@ interface AnalysisBoardProps {
 /** Free analysis board: play both sides, step through moves, explore opening book, and see live engine lines + eval. */
 export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest = null, onPlayFromFen }) => {
   const { theme, settings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const [startFen, setStartFen] = useState(START_FEN);
   const [moves, setMoves] = useState<PlayedMove[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -83,6 +111,8 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [copied, setCopied] = useState<'fen' | 'pgn' | null>(null);
+  const [analysisSettings, setAnalysisSettings] = useState<AnalysisSettings>(loadAnalysisSettings);
+  const [showSettings, setShowSettings] = useState(false);
   const requestRef = useRef(0);
 
   const board = useMemo(() => replay(startFen, moves.slice(0, cursor)), [startFen, moves, cursor]);
@@ -96,6 +126,19 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
     () => (startFen === START_FEN ? getOpeningContinuations(moves.slice(0, cursor).map(m => m.san)) : []),
     [startFen, moves, cursor]
   );
+
+  const threatenedSquares = useMemo(
+    () => (analysisSettings.showThreats && !overText ? getThreatenedSquares(board, board.turn()) : []),
+    [board, analysisSettings.showThreats, overText]
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ANALYSIS_SETTINGS_KEY, JSON.stringify(analysisSettings));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [analysisSettings]);
 
   useEffect(() => {
     if (!initialFenRequest) return;
@@ -115,7 +158,7 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
     }
     setIsAnalyzing(true);
     const timer = window.setTimeout(() => {
-      engineTopLines(fen, 3, 3, ANALYSIS_TIME_MS)
+      engineTopLines(fen, 3, analysisSettings.lineCount, analysisSettings.thinkMs)
         .then(result => {
           if (requestId === requestRef.current) setLines(result);
         })
@@ -128,7 +171,7 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
     }, 150);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen]);
+  }, [fen, analysisSettings.lineCount, analysisSettings.thinkMs]);
 
   // Arrow keys, Home/End, and F (flip board) shortcuts
   useEffect(() => {
@@ -231,7 +274,7 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex-1 flex items-center justify-center py-2 rounded-lg border transition hover:opacity-80 disabled:opacity-30"
+      className="gm-3d-btn-surface flex-1 flex items-center justify-center py-2 rounded-lg border transition hover:opacity-80 disabled:opacity-30"
       style={{ borderColor: theme.cardBorderHex, color: theme.textPrimary }}
     >
       {icon}
@@ -271,11 +314,11 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
     );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div ref={viewRef} className="gm-stage grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Board + eval */}
       <div className="lg:col-span-7 flex flex-col items-center gap-2.5">
         <div
-          className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold"
+          className="gm-panel w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold"
           style={{ maxWidth: plateMaxWidth, backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
         >
           <span className="truncate" style={{ color: theme.textPrimary }}>
@@ -292,7 +335,14 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
         </div>
         <div className="flex items-center justify-center gap-3 w-full">
           <EvalBar scoreCp={evalCp} isFlipped={isFlipped} isEvaluating={isAnalyzing} engineDepth={3} />
-          <ChessBoard chess={board} isFlipped={isFlipped} premoveMode="off" bestMoveArrow={arrow} onMakeMove={applyMove} />
+          <ChessBoard
+            chess={board}
+            isFlipped={isFlipped}
+            premoveMode="off"
+            bestMoveArrow={arrow}
+            threatenedSquares={threatenedSquares}
+            onMakeMove={applyMove}
+          />
         </div>
         <div className="w-full flex gap-2" style={{ maxWidth: plateMaxWidth }}>
           {navButton('First move', <SkipBack className="w-4 h-4" />, () => setCursor(0), cursor === 0)}
@@ -306,14 +356,85 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
       {/* Panel */}
       <div className="lg:col-span-5 flex flex-col gap-4">
         {/* Engine lines */}
-        <div className="rounded-xl p-4 flex flex-col gap-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+        <div data-gm-enter className="gm-panel rounded-xl p-4 flex flex-col gap-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: theme.textSecondary }}>
               <Cpu className="w-4 h-4" style={{ color: theme.accentHex }} />
               Engine lines
             </span>
-            {isAnalyzing && <Loader2 className="w-4 h-4 animate-spin" style={{ color: theme.accentHex }} />}
+            <span className="flex items-center gap-1.5">
+              {isAnalyzing && <Loader2 className="w-4 h-4 animate-spin" style={{ color: theme.accentHex }} />}
+              <button
+                type="button"
+                onClick={() => setShowSettings(s => !s)}
+                aria-expanded={showSettings}
+                aria-label="Engine settings"
+                title="Engine settings"
+                className="gm-3d-btn-surface gm-3d-compact p-1 rounded-md transition hover:opacity-80"
+                style={{ color: showSettings ? theme.accentHex : theme.textMutedHex }}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+            </span>
           </div>
+
+          {showSettings && (
+            <div
+              className="flex flex-col gap-2 rounded-lg p-2.5 border text-[11px]"
+              style={{ backgroundColor: theme.cardSecondaryHex, borderColor: theme.cardBorderHex }}
+            >
+              <label className="flex items-center justify-between gap-2" style={{ color: theme.textSecondary }}>
+                <span className="font-semibold">Engine lines</span>
+                <select
+                  value={analysisSettings.lineCount}
+                  onChange={e => setAnalysisSettings(s => ({ ...s, lineCount: Number(e.target.value) }))}
+                  aria-label="Number of engine lines"
+                  className="px-2 py-1 rounded-md border text-[11px] font-mono"
+                  style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex, color: theme.textPrimary }}
+                >
+                  {[1, 2, 3, 4, 5].map(n => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center justify-between gap-2" style={{ color: theme.textSecondary }}>
+                <span className="font-semibold">Think time</span>
+                <select
+                  value={analysisSettings.thinkMs}
+                  onChange={e => setAnalysisSettings(s => ({ ...s, thinkMs: Number(e.target.value) }))}
+                  aria-label="Engine think time"
+                  className="px-2 py-1 rounded-md border text-[11px] font-mono"
+                  style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex, color: theme.textPrimary }}
+                >
+                  <option value={400}>0.4s</option>
+                  <option value={900}>0.9s</option>
+                  <option value={2000}>2.0s</option>
+                  <option value={4000}>4.0s</option>
+                </select>
+              </label>
+              <div className="flex items-center justify-between gap-2" style={{ color: theme.textSecondary }}>
+                <span className="font-semibold">Show threats</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={analysisSettings.showThreats}
+                  aria-label="Show threats"
+                  onClick={() => setAnalysisSettings(s => ({ ...s, showThreats: !s.showThreats }))}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-bold"
+                  style={
+                    analysisSettings.showThreats
+                      ? { backgroundColor: theme.accentHex, borderColor: theme.accentHex, color: theme.accentTextHex }
+                      : { backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex, color: theme.textSecondary }
+                  }
+                >
+                  {analysisSettings.showThreats ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                  {analysisSettings.showThreats ? 'On' : 'Off'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {overText ? (
             <div className="text-xs py-3" style={{ color: theme.textSecondary }}>
@@ -369,24 +490,28 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
               type="button"
               disabled={!activeLine || isAnalyzing}
               onClick={() => activeLine && applyMove({ from: activeLine.from, to: activeLine.to, promotion: activeLine.promotion })}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition hover:opacity-90 disabled:opacity-40 cursor-pointer"
+              className="gm-3d-btn flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition hover:opacity-90 disabled:opacity-40 cursor-pointer"
               style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
             >
-              <Zap className="w-3.5 h-3.5" />
+              <span className="gm-icon3d gm-icon-pulse">
+                <Zap className="w-3.5 h-3.5" />
+              </span>
               Play {activeLine ? activeLine.san : 'engine move'}
             </button>
             {onPlayFromFen && (
               <button
                 type="button"
                 onClick={() => onPlayFromFen(fen)}
-                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-bold transition hover:opacity-85 cursor-pointer whitespace-nowrap"
+                className="gm-3d-btn-surface inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-bold transition hover:opacity-85 cursor-pointer whitespace-nowrap"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex,
                   color: theme.textPrimary
                 }}
               >
-                <Swords className="w-3.5 h-3.5" style={{ color: theme.accentHex }} />
+                <span className="gm-icon3d">
+                  <Swords className="w-3.5 h-3.5" style={{ color: theme.accentHex }} />
+                </span>
                 <span>Play vs Engine</span>
               </button>
             )}
@@ -395,7 +520,7 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
 
         {/* Lichess-style Opening Explorer */}
         {startFen === START_FEN && (
-          <div className="rounded-xl p-4 flex flex-col gap-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+          <div className="gm-panel rounded-xl p-4 flex flex-col gap-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: theme.textSecondary }}>
                 <BookOpen className="w-4 h-4" style={{ color: theme.accentHex }} />
@@ -461,7 +586,7 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
         )}
 
         {/* Moves */}
-        <div className="rounded-xl p-4 flex flex-col gap-2" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+        <div className="gm-panel rounded-xl p-4 flex flex-col gap-2" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider" style={{ color: theme.textSecondary }}>
               Moves ({moves.length})
@@ -508,7 +633,7 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
         </div>
 
         {/* Load */}
-        <div className="rounded-xl p-4 flex flex-col gap-2" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+        <div className="gm-panel rounded-xl p-4 flex flex-col gap-2" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
           <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: theme.textSecondary }}>
             <FolderInput className="w-4 h-4" style={{ color: theme.accentHex }} />
             Set up a position
@@ -546,7 +671,7 @@ export const AnalysisBoard: React.FC<AnalysisBoardProps> = ({ initialFenRequest 
             <button
               type="button"
               onClick={handleImport}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90"
+              className="gm-3d-btn gm-3d-compact px-3 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90"
               style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
             >
               Load

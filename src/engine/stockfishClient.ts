@@ -46,6 +46,8 @@ const INIT_TIMEOUT_MS = 20000;
 const READY_TIMEOUT_MS = 5000;
 const SEARCH_GRACE_MS = 5000;
 const MAX_CONSECUTIVE_FAILURES = 3;
+/** Fixed transposition-table size (MB). Large enough for analysis, small enough for phones. */
+const HASH_MB = 64;
 
 class StockfishClient {
   private worker: Worker | null = null;
@@ -125,7 +127,7 @@ class StockfishClient {
       this.send('uci');
       this.waitFor(l => l === 'uciok', INIT_TIMEOUT_MS)
         .then(() => {
-          this.setOption('Hash', '32');
+          this.setOption('Hash', String(HASH_MB));
           this.send('isready');
           return this.waitFor(l => l === 'readyok', READY_TIMEOUT_MS);
         })

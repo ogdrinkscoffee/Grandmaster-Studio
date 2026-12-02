@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Home,
   Swords,
@@ -40,6 +40,7 @@ import { LegalModal } from './LegalModal';
 import { AuthModal } from './AuthModal';
 import { CookieConsentBanner } from './CookieConsentBanner';
 import { ChessPieceIcon } from './ChessPieces';
+import { useMagneticGroup, useSpatialEntrance, useSpatialMotion } from '../hooks/useSpatialMotion';
 
 const PRIMARY_NAV_ITEMS: { id: AppTab; label: string; icon: React.ReactNode }[] = [
   { id: 'home', label: 'Home', icon: <Home className="w-4 h-4 shrink-0" /> },
@@ -139,6 +140,16 @@ export const DesktopView: React.FC<AppViewProps> = ({
   onGlobalHelpAction,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Spatial motion gate: OS reduced-motion preference or Studio Battery Saver.
+  const motion = useSpatialMotion(Boolean(profile.settings.batterySaver));
+  const shellEntranceRef = useSpatialEntrance<HTMLDivElement>({
+    disabled: !motion,
+    selector: '[data-gm-shell-enter]',
+    stagger: 0.04,
+    distance: 18
+  });
+  const headerMagneticRef = useRef<HTMLDivElement>(null);
+  useMagneticGroup(headerMagneticRef, !motion, 6);
 
   const handleNavClick = (tab: AppTab) => {
     onSelectNavTab(tab);
@@ -152,8 +163,9 @@ export const DesktopView: React.FC<AppViewProps> = ({
         <div className="flex items-center justify-between gap-2 px-1">
           <button
             type="button"
+            data-gm-shell-enter
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 cursor-pointer group select-none text-left focus:outline-none min-w-0"
+            className="gm-lift flex items-center gap-2.5 cursor-pointer group select-none text-left focus:outline-none min-w-0"
           >
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center p-1.5 transition-transform group-hover:scale-105 shrink-0"
@@ -164,7 +176,9 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 boxShadow: `0 0 18px -4px ${currentAppTheme.accentHex}55`
               }}
             >
-              <ChessPieceIcon type="n" color="w" set={profile.settings.pieceSet} />
+              <span className="gm-icon3d gm-icon-chip w-full h-full">
+                <ChessPieceIcon type="n" color="w" set={profile.settings.pieceSet} className="w-6 h-6" />
+              </span>
             </div>
             <div className="min-w-0">
               <div className="font-display font-extrabold text-sm tracking-tight truncate" style={{ color: currentAppTheme.textPrimary }}>
@@ -180,7 +194,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
             type="button"
             onClick={() => setDrawerOpen(false)}
             aria-label="Close navigation menu"
-            className="lg:hidden p-1.5 rounded-lg border cursor-pointer"
+            className="gm-3d-btn-surface gm-3d-compact lg:hidden p-1.5 rounded-lg border cursor-pointer"
             style={{
               backgroundColor: currentAppTheme.cardSecondaryHex,
               borderColor: currentAppTheme.cardBorderHex,
@@ -192,15 +206,17 @@ export const DesktopView: React.FC<AppViewProps> = ({
         </div>
 
         {/* Chess.com / Lichess Primary Vertical Navigation */}
-        <nav className="flex flex-col gap-1" aria-label="Main navigation">
+        <nav className="gm-stage flex flex-col gap-1" aria-label="Main navigation">
           {PRIMARY_NAV_ITEMS.map(item => {
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
+                data-gm-shell-enter
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleNavClick(item.id)}
-                className="relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer text-left whitespace-nowrap"
+                className="gm-3d-nav relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer text-left whitespace-nowrap"
                 style={{
                   backgroundColor: isActive ? `${currentAppTheme.accentHex}1c` : 'transparent',
                   color: isActive ? currentAppTheme.accentHex : currentAppTheme.textSecondary
@@ -212,7 +228,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
                     style={{ backgroundColor: currentAppTheme.accentHex }}
                   />
                 )}
-                {item.icon}
+                <span className="gm-icon3d">{item.icon}</span>
                 <span>{item.label}</span>
               </button>
             );
@@ -224,6 +240,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
       <div className="flex flex-col gap-2.5 pt-3 border-t" style={{ borderColor: currentAppTheme.cardBorderHex }}>
         <button
           type="button"
+          data-gm-shell-enter
           onClick={() => {
             setDrawerOpen(false);
             onOpenAuthModal();
@@ -255,11 +272,12 @@ export const DesktopView: React.FC<AppViewProps> = ({
         {/* Prominent Android APK / App Download Button */}
         <button
           type="button"
+          data-gm-shell-enter
           onClick={() => {
             setDrawerOpen(false);
             onOpenApkModal();
           }}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-bold text-xs transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
+          className="gm-3d-btn w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-bold text-xs transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
           style={{
             backgroundColor: currentAppTheme.accentHex,
             color: currentAppTheme.accentTextHex
@@ -271,6 +289,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
 
         {/* Compact Theme Selector */}
         <label
+          data-gm-shell-enter
           className="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer"
           style={{
             backgroundColor: currentAppTheme.cardSecondaryHex,
@@ -298,7 +317,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
         </label>
 
         {/* Footer Actions: Light/Dark, Shortcuts, Settings */}
-        <div className="flex items-center justify-between gap-2">
+        <div data-gm-shell-enter className="flex items-center justify-between gap-2">
           <button
             type="button"
             role="switch"
@@ -340,7 +359,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 onOpenShortcuts();
               }}
               aria-label="Keyboard shortcuts"
-              className="inline-flex p-2 rounded-lg border transition hover:opacity-80 cursor-pointer"
+              className="gm-3d-btn-surface gm-3d-compact inline-flex p-2 rounded-lg border transition hover:opacity-80 cursor-pointer"
               style={{
                 backgroundColor: currentAppTheme.cardSecondaryHex,
                 borderColor: currentAppTheme.cardBorderHex,
@@ -358,7 +377,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
                 onOpenSettings(undefined);
               }}
               aria-label="Open settings"
-              className="inline-flex p-2 rounded-lg border transition hover:opacity-80 cursor-pointer"
+              className="gm-3d-btn-surface gm-3d-compact inline-flex p-2 rounded-lg border transition hover:opacity-80 cursor-pointer"
               style={{
                 backgroundColor: currentAppTheme.cardSecondaryHex,
                 borderColor: currentAppTheme.cardBorderHex,
@@ -376,6 +395,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
 
   return (
     <div
+      ref={shellEntranceRef}
       className="relative isolate min-h-screen flex"
       style={{
         color: 'var(--gm-text)'
@@ -433,7 +453,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 rounded-lg border shrink-0 cursor-pointer"
+              className="gm-3d-btn-surface gm-3d-compact lg:hidden p-2 rounded-lg border shrink-0 cursor-pointer"
               style={{
                 backgroundColor: currentAppTheme.cardSecondaryHex,
                 borderColor: currentAppTheme.cardBorderHex,
@@ -463,6 +483,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
             </button>
 
             <span
+              data-gm-shell-enter
               className="hidden lg:inline font-display font-bold text-sm tracking-tight truncate"
               style={{ color: currentAppTheme.textPrimary }}
             >
@@ -470,7 +491,7 @@ export const DesktopView: React.FC<AppViewProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div ref={headerMagneticRef} data-gm-shell-enter className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <GlobalSearch
               iconOnly
               matches={matches}
@@ -482,8 +503,9 @@ export const DesktopView: React.FC<AppViewProps> = ({
 
             <button
               type="button"
+              data-magnetic
               onClick={onOpenApkModal}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90 cursor-pointer whitespace-nowrap"
+              className="gm-3d-btn gm-3d-compact lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90 cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: currentAppTheme.accentHex,
                 color: currentAppTheme.accentTextHex
@@ -516,8 +538,9 @@ export const DesktopView: React.FC<AppViewProps> = ({
 
             <button
               type="button"
+              data-magnetic
               onClick={onOpenAuthModal}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition hover:opacity-85 cursor-pointer whitespace-nowrap"
+              className="gm-3d-btn-surface gm-3d-compact inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition hover:opacity-85 cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: firebaseUser ? `${currentAppTheme.accentHex}16` : currentAppTheme.cardSecondaryHex,
                 borderColor: firebaseUser ? `${currentAppTheme.accentHex}55` : currentAppTheme.cardBorderHex,
@@ -537,8 +560,9 @@ export const DesktopView: React.FC<AppViewProps> = ({
 
             <button
               type="button"
+              data-magnetic
               onClick={() => onSelectTab('dashboard')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-bold tabular-nums hover:opacity-85 transition whitespace-nowrap cursor-pointer"
+              className="gm-3d-btn-surface gm-3d-compact inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-bold tabular-nums hover:opacity-85 transition whitespace-nowrap cursor-pointer"
               style={{
                 backgroundColor: currentAppTheme.cardSecondaryHex,
                 borderColor: currentAppTheme.cardBorderHex,
@@ -561,7 +585,6 @@ export const DesktopView: React.FC<AppViewProps> = ({
               matches={matches}
               onQuickPlay={onQuickPlay}
               onSelectTab={onSelectNavTab}
-              onSelectVariant={onSelectVariantToPlay}
               onOpenDailyPuzzle={onOpenDailyPuzzle}
               onOpenTrainSection={onOpenTrainSection}
               onReviewGame={onRunGameReview}

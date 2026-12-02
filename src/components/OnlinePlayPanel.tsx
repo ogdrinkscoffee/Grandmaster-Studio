@@ -714,7 +714,7 @@ export const OnlinePlayPanel: React.FC<OnlinePlayPanelProps> = ({
         <div className="lg:col-span-5 flex flex-col gap-3.5">
           {/* Header & Fair-Play Notice */}
           <div
-            className="rounded-xl border p-4 space-y-3"
+            className="gm-panel rounded-xl border p-4 space-y-3"
             style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -906,7 +906,7 @@ export const OnlinePlayPanel: React.FC<OnlinePlayPanelProps> = ({
 
           {/* Moves List */}
           <div
-            className="rounded-xl border p-4 space-y-2"
+            className="gm-panel rounded-xl border p-4 space-y-2"
             style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
           >
             <div className="flex items-center justify-between text-xs font-bold">
@@ -950,7 +950,7 @@ export const OnlinePlayPanel: React.FC<OnlinePlayPanelProps> = ({
           {/* Match Chat (Participants only) */}
           {myColor && (
             <div
-              className="rounded-xl border p-4 space-y-2.5"
+              className="gm-panel rounded-xl border p-4 space-y-2.5"
               style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
             >
               <div className="font-bold text-xs">Match Chat</div>

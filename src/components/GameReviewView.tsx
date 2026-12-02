@@ -45,9 +45,12 @@ import {
   Send,
   Loader2,
   PlayCircle,
-  AlertCircle
+  AlertCircle,
+  Download
 } from 'lucide-react';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
+import { buildAnnotatedPgn, computeAverageCpl, downloadPgn } from '../engine/annotatedPgn';
 
 interface GameReviewViewProps {
   game: GameHistoryItem;
@@ -79,6 +82,7 @@ function createChessFromFenSafe(fen?: string): Chess {
 
 export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo, onBack }) => {
   const { theme: currentTheme, pieceSet, settings: appSettings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const boardPlateMaxWidth = `${getBoardMaxWidthPx(appSettings.boardSize) + 44}px`;
   const [currentMoveIdx, setCurrentMoveIdx] = useState<number>(0);
   const [copiedPgn, setCopiedPgn] = useState<boolean>(false);
@@ -86,6 +90,10 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
   const [retryActive, setRetryActive] = useState<boolean>(false);
   const [retryFeedback, setRetryFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [showPvPreview, setShowPvPreview] = useState<boolean>(false);
+  const [reviewMs, setReviewMs] = useState<number>(90);
+  const [reviewDepthTouched, setReviewDepthTouched] = useState<boolean>(false);
+  const [isReviewing, setIsReviewing] = useState<boolean>(false);
+  const [pgnExported, setPgnExported] = useState<boolean>(false);
 
   // Per-move AI coach cache keyed by ply index + honest error reporting
   const [coachDetailsByPly, setCoachDetailsByPly] = useState<Record<number, CoachMoveDetail>>({});
@@ -126,17 +134,21 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
     let cancelled = false;
     setEnrichedMoves(baseMoves);
     if (baseMoves.length === 0 || isCustomGridGame) return;
-    engineAnalyzeCompletedGame(baseMoves, game.startFen)
+    setIsReviewing(true);
+    engineAnalyzeCompletedGame(baseMoves, game.startFen, reviewMs, reviewDepthTouched)
       .then(result => {
         if (!cancelled) setEnrichedMoves(result);
       })
       .catch(() => {
         /* keep the base analysis */
+      })
+      .finally(() => {
+        if (!cancelled) setIsReviewing(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [baseMoves, game.startFen, isCustomGridGame]);
+  }, [baseMoves, game.startFen, isCustomGridGame, reviewMs, reviewDepthTouched]);
 
   useEffect(() => {
     setCurrentMoveIdx(0);
@@ -286,6 +298,8 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
 
   const whitePhaseAcc = useMemo(() => computeGamePhaseAccuracy(enrichedMoves, 'w'), [enrichedMoves]);
   const blackPhaseAcc = useMemo(() => computeGamePhaseAccuracy(enrichedMoves, 'b'), [enrichedMoves]);
+  const whiteAcpl = useMemo(() => computeAverageCpl(enrichedMoves, 'w'), [enrichedMoves]);
+  const blackAcpl = useMemo(() => computeAverageCpl(enrichedMoves, 'b'), [enrichedMoves]);
 
   const whiteResultScore: 1 | 0.5 | 0 = game.result === '1-0' ? 1 : game.result === '1/2-1/2' ? 0.5 : 0;
   const blackResultScore: 1 | 0.5 | 0 = game.result === '0-1' ? 1 : game.result === '1/2-1/2' ? 0.5 : 0;
@@ -331,6 +345,13 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
 
   const whiteStats = countStats('w');
   const blackStats = countStats('b');
+
+  const handleExportPgn = () => {
+    const pgn = buildAnnotatedPgn({ ...game, analyzedMoves: enrichedMoves }, { opening: detectedOpening });
+    downloadPgn(`grandmaster-review-${game.date}`, pgn);
+    setPgnExported(true);
+    window.setTimeout(() => setPgnExported(false), 2000);
+  };
 
   const handleCopyPgn = async () => {
     try {
@@ -488,7 +509,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
   }, [isCustomGridGame, retryActive, showPvPreview, currentAnalysis, chessBefore, chessAfter]);
 
   return (
-    <div className="flex flex-col gap-5 max-w-7xl mx-auto p-3 sm:p-5" style={{ color: currentTheme.textPrimary }}>
+    <div ref={viewRef} className="gm-stage flex flex-col gap-5 max-w-7xl mx-auto p-3 sm:p-5" style={{ color: currentTheme.textPrimary }}>
       {/* Top Header */}
       <div
         className="flex flex-wrap items-center justify-between gap-4 pb-4"
@@ -498,7 +519,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap"
+            className="gm-3d-btn-surface flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap"
             style={{
               backgroundColor: currentTheme.cardSecondaryHex,
               border: `1px solid ${currentTheme.cardBorderHex}`,
@@ -519,7 +540,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Coach Mode Toggle */}
           <button
             type="button"
@@ -534,6 +555,49 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
           >
             <Brain className="w-3.5 h-3.5" />
             <span>{coachMode ? 'Coach Mode: On' : 'Coach Mode: Off'}</span>
+          </button>
+
+          <label
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border whitespace-nowrap"
+            style={{
+              backgroundColor: currentTheme.cardSecondaryHex,
+              borderColor: currentTheme.cardBorderHex,
+              color: currentTheme.textMutedHex
+            }}
+            title="Per-position think time used by the engine game report"
+          >
+            Review depth
+            {isReviewing && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
+            <select
+              value={reviewMs}
+              onChange={e => {
+                setReviewMs(Number(e.target.value));
+                setReviewDepthTouched(true);
+              }}
+              aria-label="Game report depth"
+              className="bg-transparent font-bold text-[11px] focus:outline-none"
+              style={{ color: currentTheme.textPrimary }}
+            >
+              <option value={90}>Fast</option>
+              <option value={250}>Deep</option>
+              <option value={600}>Maximum</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={handleExportPgn}
+            disabled={enrichedMoves.length === 0}
+            className="gm-3d-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap disabled:opacity-40"
+            style={{
+              backgroundColor: `${currentTheme.accentHex}18`,
+              border: `1px solid ${currentTheme.accentHex}45`,
+              color: currentTheme.accentHex
+            }}
+            title="Download an annotated PGN with engine evaluations and move badges"
+          >
+            {pgnExported ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+            <span>{pgnExported ? 'PGN Saved' : 'Export PGN'}</span>
           </button>
 
           <button
@@ -556,7 +620,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* White Summary */}
         <div
-          className="p-4 rounded-xl flex flex-col gap-3"
+          className="gm-panel p-4 rounded-xl flex flex-col gap-3"
           style={{
             backgroundColor: currentTheme.cardHex,
             border: `1px solid ${currentTheme.cardBorderHex}`
@@ -592,6 +656,13 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
             </div>
           </div>
 
+          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums" style={{ color: currentTheme.textMutedHex }}>
+            <span>Average centipawn loss</span>
+            <strong style={{ color: currentTheme.textPrimary }}>
+              {whiteAcpl !== null ? `${whiteAcpl.toFixed(1)} ACPL` : '—'}
+            </strong>
+          </div>
+
           <div
             className="grid grid-cols-3 gap-2 pt-2.5 border-t text-[11px] font-mono tabular-nums"
             style={{ borderColor: currentTheme.cardBorderHex }}
@@ -619,7 +690,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
 
         {/* Black Summary */}
         <div
-          className="p-4 rounded-xl flex flex-col gap-3"
+          className="gm-panel p-4 rounded-xl flex flex-col gap-3"
           style={{
             backgroundColor: currentTheme.cardHex,
             border: `1px solid ${currentTheme.cardBorderHex}`
@@ -653,6 +724,13 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
                 Accuracy
               </div>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums" style={{ color: currentTheme.textMutedHex }}>
+            <span>Average centipawn loss</span>
+            <strong style={{ color: currentTheme.textPrimary }}>
+              {blackAcpl !== null ? `${blackAcpl.toFixed(1)} ACPL` : '—'}
+            </strong>
           </div>
 
           <div
@@ -730,7 +808,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
           {/* Interactive Evaluation Timeline Chart */}
           {enrichedMoves.length > 1 && (
             <div
-              className="w-full rounded-xl p-3 border"
+              className="gm-panel w-full rounded-xl p-3 border"
               style={{
                 maxWidth: boardPlateMaxWidth,
                 backgroundColor: currentTheme.cardHex,
@@ -806,7 +884,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
         <div className="lg:col-span-5 flex flex-col gap-4">
           {currentAnalysis && meta && (
             <div
-              className="p-4 rounded-xl flex flex-col gap-3"
+              className="gm-panel p-4 rounded-xl flex flex-col gap-3"
               style={{
                 backgroundColor: currentTheme.cardHex,
                 border: `1px solid ${currentTheme.cardBorderHex}`
@@ -1065,7 +1143,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
 
           {/* Stepper & Key Moments Controls */}
           <div
-            className="flex flex-col gap-2 p-2.5 rounded-xl"
+            className="gm-panel flex flex-col gap-2 p-2.5 rounded-xl"
             style={{
               backgroundColor: currentTheme.cardHex,
               border: `1px solid ${currentTheme.cardBorderHex}`
@@ -1151,7 +1229,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
 
           {/* Clickable 2-Column Move List with Classification Icons */}
           <div
-            className="p-4 rounded-xl flex flex-col gap-2"
+            className="gm-panel p-4 rounded-xl flex flex-col gap-2"
             style={{
               backgroundColor: currentTheme.cardHex,
               border: `1px solid ${currentTheme.cardBorderHex}`
@@ -1216,7 +1294,7 @@ export const GameReviewView: React.FC<GameReviewViewProps> = ({ game, playerElo,
 
           {/* Classification Breakdown */}
           <div
-            className="p-4 rounded-xl"
+            className="gm-panel p-4 rounded-xl"
             style={{
               backgroundColor: currentTheme.cardHex,
               border: `1px solid ${currentTheme.cardBorderHex}`

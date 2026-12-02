@@ -158,7 +158,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        className="rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border flex flex-col gap-4 animate-modal-reveal"
+        className="gm-panel rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border flex flex-col gap-4 animate-modal-reveal"
         style={{
           backgroundColor: theme.cardHex,
           borderColor: theme.cardBorderHex,
@@ -307,7 +307,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={!canSignUpWithGoogle}
-              className="w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2.5 transition disabled:opacity-45 cursor-pointer"
+              className="gm-3d-btn w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2.5 transition disabled:opacity-45 cursor-pointer"
               style={{
                 backgroundColor: theme.accentHex,
                 color: theme.accentTextHex
@@ -360,7 +360,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type="button"
                       onClick={handleSaveUsername}
                       disabled={loading}
-                      className="px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+                      className="gm-3d-btn-surface gm-3d-compact px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
                       style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
                     >
                       <Check className="w-3.5 h-3.5" />

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, Square } from 'chess.js';
 import { Crosshair, Flame, Play, RotateCcw, Timer, Trophy } from 'lucide-react';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { resolveBoardTheme } from '../theme/themes';
 import { ChessPieceIcon } from './ChessPieces';
 import { VISION_BEST_STORAGE_KEY } from '../engine/dailyPuzzleStreak';
@@ -31,6 +32,7 @@ export function loadVisionBestScore(): number {
 
 export const VisionTrainer: React.FC = () => {
   const { theme, pieceSet, settings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const boardTheme = resolveBoardTheme(settings);
 
   const [mode, setMode] = useState<VisionMode>('timed');
@@ -174,11 +176,11 @@ export const VisionTrainer: React.FC = () => {
   const accuracy = attempts > 0 ? Math.round((score / attempts) * 100) : 100;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div ref={viewRef} className="gm-stage grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Interactive Coordinate Board */}
       <div className="lg:col-span-7 flex flex-col items-center gap-3">
         <div
-          className="w-full max-w-[520px] rounded-xl px-4 py-3 border flex items-center justify-between gap-3"
+          className="gm-panel w-full max-w-[520px] rounded-xl px-4 py-3 border flex items-center justify-between gap-3"
           style={{
             backgroundColor: theme.cardHex,
             borderColor: theme.cardBorderHex
@@ -296,7 +298,8 @@ export const VisionTrainer: React.FC = () => {
       {/* Vision Controls & Live Telemetry */}
       <div className="lg:col-span-5 flex flex-col gap-4">
         <div
-          className="rounded-xl p-5 border flex flex-col gap-4"
+          data-gm-enter
+          className="gm-panel rounded-xl p-5 border flex flex-col gap-4"
           style={{
             backgroundColor: theme.cardHex,
             borderColor: theme.cardBorderHex
@@ -326,7 +329,7 @@ export const VisionTrainer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => startSession('timed')}
-                className="py-2 px-3 rounded-md text-xs font-bold transition"
+                className={`${mode === 'timed' ? 'gm-3d-btn gm-3d-compact' : ''} py-2 px-3 rounded-md text-xs font-bold transition`}
                 style={
                   mode === 'timed'
                     ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
@@ -338,7 +341,7 @@ export const VisionTrainer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => startSession('practice')}
-                className="py-2 px-3 rounded-md text-xs font-bold transition"
+                className={`${mode === 'practice' ? 'gm-3d-btn gm-3d-compact' : ''} py-2 px-3 rounded-md text-xs font-bold transition`}
                 style={
                   mode === 'practice'
                     ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
@@ -368,7 +371,7 @@ export const VisionTrainer: React.FC = () => {
                   key={opt.id}
                   type="button"
                   onClick={() => setOrientation(opt.id)}
-                  className="py-1.5 px-2.5 rounded-md text-xs font-bold transition"
+                  className={`${orientation === opt.id ? 'gm-3d-btn gm-3d-compact' : ''} py-1.5 px-2.5 rounded-md text-xs font-bold transition`}
                   style={
                     orientation === opt.id
                       ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }

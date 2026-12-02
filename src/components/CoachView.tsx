@@ -41,6 +41,7 @@ import {
   Legend
 } from 'recharts';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 
 interface CoachViewProps {
   profile: UserProfile;
@@ -86,6 +87,7 @@ export const CoachView: React.FC<CoachViewProps> = ({
   onChallengeAdaptiveBot
 }) => {
   const { theme: currentTheme, pieceSet, settings: appSettings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const boardPlateMaxWidth = `${getBoardMaxWidthPx(appSettings.boardSize)}px`;
   const [adaptivePosture, setAdaptivePosture] = useState<AdaptivePosture>('auto');
   const adaptivePreview = useMemo(
@@ -443,10 +445,11 @@ export const CoachView: React.FC<CoachViewProps> = ({
   const staticPosEval = useMemo(() => evaluateBoard(decodeChess), [decodeChess]);
 
   return (
-    <div className="flex flex-col gap-5 max-w-6xl mx-auto px-3 sm:px-6 py-4" style={{ color: currentTheme.textPrimary }}>
+    <div ref={viewRef} className="gm-stage flex flex-col gap-5 max-w-6xl mx-auto px-3 sm:px-6 py-4" style={{ color: currentTheme.textPrimary }}>
       {/* Header */}
       <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border"
+        data-gm-enter
+        className="gm-panel flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border"
         style={{
           backgroundColor: currentTheme.cardHex,
           borderColor: currentTheme.cardBorderHex
@@ -461,7 +464,9 @@ export const CoachView: React.FC<CoachViewProps> = ({
               color: currentTheme.accentHex
             }}
           >
-            <Brain className="w-5 h-5" />
+            <span className="gm-icon3d gm-icon-pulse">
+              <Brain className="w-5 h-5" />
+            </span>
           </div>
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight" style={{ color: currentTheme.textPrimary }}>
@@ -482,7 +487,7 @@ export const CoachView: React.FC<CoachViewProps> = ({
       {/* Special Adaptive AI Sparring Opponent */}
       <section
         aria-label="Adaptive Coach AI Opponent"
-        className="rounded-xl p-5 border flex flex-col gap-4"
+        className="gm-panel rounded-xl p-5 border flex flex-col gap-4"
         style={{
           backgroundColor: currentTheme.cardHex,
           borderColor: `${adaptivePreview.accentHex}60`

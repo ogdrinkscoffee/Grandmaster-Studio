@@ -99,7 +99,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
           aria-label="Install on iOS"
         >
           <div
-            className="w-full max-w-sm rounded-2xl border p-5 space-y-3 shadow-2xl"
+            className="gm-panel w-full max-w-sm rounded-2xl border p-5 space-y-3 shadow-2xl"
             style={{
               backgroundColor: theme.cardHex,
               borderColor: theme.cardBorderHex,

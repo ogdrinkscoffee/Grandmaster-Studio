@@ -210,10 +210,11 @@ const evalCache = new Map<string, Promise<UciSearchResult>>();
 const EVAL_CACHE_LIMIT = 400;
 
 function evaluatePosition(fen: string, movetime: number): Promise<UciSearchResult> {
-  const cached = evalCache.get(fen);
+  const cacheKey = `${movetime}|${fen}`;
+  const cached = evalCache.get(cacheKey);
   if (cached) return cached;
   const pending = stockfish.search({ fen: sanitizeFen(fen), movetime, multipv: 2 });
-  evalCache.set(fen, pending);
+  evalCache.set(cacheKey, pending);
   pending.catch(() => evalCache.delete(fen));
   if (evalCache.size > EVAL_CACHE_LIMIT) {
     const oldest = evalCache.keys().next().value;
@@ -448,8 +449,16 @@ export async function engineAnalyzeMove(
   return request('analysis', { op: 'analyzeMove', fenBefore, move, budgetMs, plyIndex });
 }
 
-/** Full-game review. Each position is evaluated once by Stockfish; already-graded moves are kept as-is. */
-export async function engineAnalyzeCompletedGame(moves: MoveAnalysis[], startFen?: string): Promise<MoveAnalysis[]> {
+/**
+ * Full-game review. Each position is evaluated once by Stockfish; already-graded moves are kept as-is.
+ * `reviewMovetimeMs` is the per-position think time, i.e. the game report depth/time control.
+ */
+export async function engineAnalyzeCompletedGame(
+  moves: MoveAnalysis[],
+  startFen?: string,
+  reviewMovetimeMs: number = REVIEW_GRADE_MS,
+  forceRegrade = false
+): Promise<MoveAnalysis[]> {
   let board: Chess;
   if (startFen) {
     try {
@@ -474,11 +483,16 @@ export async function engineAnalyzeCompletedGame(moves: MoveAnalysis[], startFen
         }
         const alreadyRich =
           typeof item.moveAccuracy === 'number' && Boolean(item.bestMoveSan) && Boolean(item.commentary) && (item.pvSan?.length ?? 0) > 0;
-        if (alreadyRich) {
+        if (alreadyRich && !forceRegrade) {
           enriched.push(item);
           continue;
         }
-        const q = await stockfishGradeMove(fenBefore, { from: played.from, to: played.to, promotion: played.promotion }, i, REVIEW_GRADE_MS);
+        const q = await stockfishGradeMove(
+          fenBefore,
+          { from: played.from, to: played.to, promotion: played.promotion },
+          i,
+          Math.max(LIVE_GRADE_MS, reviewMovetimeMs)
+        );
         const keepBook = item.classification === 'book' && i < 8;
         enriched.push({
           ...item,

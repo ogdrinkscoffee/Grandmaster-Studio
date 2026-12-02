@@ -64,7 +64,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="legal-modal-title"
-        className="rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border max-h-[88vh] flex flex-col gap-4 animate-modal-reveal"
+        className="gm-panel rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border max-h-[88vh] flex flex-col gap-4 animate-modal-reveal"
         style={{
           backgroundColor: theme.cardHex,
           borderColor: theme.cardBorderHex,
@@ -110,7 +110,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.id)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer"
+                className="gm-3d-btn-surface gm-3d-compact flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer"
                 style={
                   active
                     ? { backgroundColor: theme.accentHex, color: theme.accentTextHex }
@@ -338,7 +338,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg font-bold text-xs transition hover:opacity-90 cursor-pointer"
+            className="gm-3d-btn gm-3d-compact px-4 py-1.5 rounded-lg font-bold text-xs transition hover:opacity-90 cursor-pointer"
             style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
           >
             Close

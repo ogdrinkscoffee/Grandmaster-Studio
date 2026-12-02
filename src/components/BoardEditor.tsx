@@ -263,7 +263,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({ settings, onUpdate, on
   });
 
   const group = (title: string, children: React.ReactNode, note?: string) => (
-    <div className="rounded-xl p-3 space-y-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+    <div className="gm-panel rounded-xl p-3 space-y-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>{title}</span>
         {note && <span className="text-[10px]" style={{ color: theme.textMutedHex }}>{note}</span>}
@@ -396,7 +396,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({ settings, onUpdate, on
       <div>
         {sectionLabel(`My boards · ${customBoards.length}`)}
         {customBoards.length === 0 ? (
-          <div className="rounded-xl px-3 py-3 text-xs" style={{ backgroundColor: theme.cardSecondaryHex, border: `1px dashed ${theme.cardBorderHex}`, color: theme.textMutedHex }}>
+          <div className="gm-panel rounded-xl px-3 py-3 text-xs" style={{ backgroundColor: theme.cardSecondaryHex, border: `1px dashed ${theme.cardBorderHex}`, color: theme.textMutedHex }}>
             No custom boards yet. Build one below and save it.
           </div>
         ) : (
@@ -655,7 +655,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({ settings, onUpdate, on
 
           {/* Live preview */}
           <div className="order-1 md:order-2 md:sticky md:top-0 space-y-2">
-            <div className="rounded-xl p-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
+            <div className="gm-panel rounded-xl p-2.5" style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}` }}>
               <BoardPreview board={previewBoard} settings={settings} />
             </div>
             <button

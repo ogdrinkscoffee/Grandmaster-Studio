@@ -12,6 +12,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { resolveBoardTheme } from '../theme/themes';
 import { ChessPieceIcon } from './ChessPieces';
 import {
@@ -58,6 +59,7 @@ type BrushSelection = EditablePiece | 'erase';
 
 export const PositionEditor: React.FC<PositionEditorProps> = ({ onAnalyzeFen, onPlayFromFen }) => {
   const { theme, pieceSet, settings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const boardTheme = resolveBoardTheme(settings);
 
   const [state, setState] = useState(() => fenToGridState(STANDARD_FEN));
@@ -131,12 +133,12 @@ export const PositionEditor: React.FC<PositionEditorProps> = ({ onAnalyzeFen, on
   const castlingPossible = sanitizeCastlingForGrid(state.grid, { K: true, Q: true, k: true, q: true });
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div ref={viewRef} className="gm-stage grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Left: Piece Palette + Interactive 8x8 Setup Board */}
       <div className="lg:col-span-7 flex flex-col items-center gap-3">
         {/* Top White Piece Palette */}
         <div
-          className="w-full max-w-[540px] rounded-xl p-2 border flex items-center justify-between gap-1.5 flex-wrap"
+          className="gm-panel w-full max-w-[540px] rounded-xl p-2 border flex items-center justify-between gap-1.5 flex-wrap"
           style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
         >
           <span className="text-[11px] font-bold px-2" style={{ color: theme.textMutedHex }}>
@@ -168,7 +170,7 @@ export const PositionEditor: React.FC<PositionEditorProps> = ({ onAnalyzeFen, on
             aria-label="Erase square"
             aria-pressed={brush === 'erase'}
             onClick={() => setBrush('erase')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-xs font-bold transition cursor-pointer"
+            className="gm-3d-btn-surface inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-xs font-bold transition cursor-pointer"
             style={{
               backgroundColor: brush === 'erase' ? '#f43f5e24' : theme.cardSecondaryHex,
               borderColor: brush === 'erase' ? '#f43f5e' : theme.cardBorderHex,
@@ -235,7 +237,7 @@ export const PositionEditor: React.FC<PositionEditorProps> = ({ onAnalyzeFen, on
 
         {/* Bottom Black Piece Palette */}
         <div
-          className="w-full max-w-[540px] rounded-xl p-2 border flex items-center justify-between gap-1.5 flex-wrap"
+          className="gm-panel w-full max-w-[540px] rounded-xl p-2 border flex items-center justify-between gap-1.5 flex-wrap"
           style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
         >
           <span className="text-[11px] font-bold px-2" style={{ color: theme.textMutedHex }}>
@@ -485,10 +487,12 @@ export const PositionEditor: React.FC<PositionEditorProps> = ({ onAnalyzeFen, on
               type="button"
               disabled={!validation.valid}
               onClick={() => onAnalyzeFen(currentFen)}
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl font-bold text-xs transition hover:opacity-90 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+              className="gm-3d-btn inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl font-bold text-xs transition hover:opacity-90 disabled:opacity-40 cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
             >
-              <Microscope className="w-4 h-4 shrink-0" />
+              <span className="gm-icon3d">
+                <Microscope className="w-4 h-4 shrink-0" />
+              </span>
               <span>Analyze Position</span>
             </button>
 
@@ -497,14 +501,16 @@ export const PositionEditor: React.FC<PositionEditorProps> = ({ onAnalyzeFen, on
                 type="button"
                 disabled={!validation.valid}
                 onClick={() => onPlayFromFen(currentFen)}
-                className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border font-bold text-xs transition hover:opacity-85 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="gm-3d-btn-surface inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border font-bold text-xs transition hover:opacity-85 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex,
                   color: theme.textPrimary
                 }}
               >
-                <Swords className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                <span className="gm-icon3d">
+                  <Swords className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                </span>
                 <span>Play vs Engine</span>
               </button>
             )}

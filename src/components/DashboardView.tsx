@@ -13,15 +13,20 @@ import {
   ChevronRight,
   FileUp,
   Flame,
+  Globe,
+  Search,
   Calendar,
   Check,
   Crosshair,
   Target
 } from 'lucide-react';
 import { ImportPgnModal } from './ImportPgnModal';
+import { OnlineGamesModal } from './OnlineGamesModal';
+import { findGamesWithPosition, PositionSearchHit } from '../engine/positionSearch';
 import { AchievementsPanel } from './Achievements';
 import { AchievementStatus } from '../engine/achievements';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { ChessPieceIcon } from './ChessPieces';
 import { resolveBoardTheme } from '../theme/themes';
 import { getVariantDisplayName } from '../engine/variants';
@@ -165,9 +170,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   achievements
 }) => {
   const { theme: currentTheme, pieceSet, settings } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const boardTheme = resolveBoardTheme(settings);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isOnlineImportOpen, setIsOnlineImportOpen] = useState(false);
+  const [positionInput, setPositionInput] = useState('');
+  const [positionHits, setPositionHits] = useState<PositionSearchHit[] | null>(null);
   const [statsTick, setStatsTick] = useState(0);
+  const displayedMatches = positionHits ? positionHits.map(hit => hit.game) : matches;
+
+  const searchPosition = (raw: string) => {
+    const query = raw.trim();
+    setPositionHits(query ? findGamesWithPosition(matches, query) : null);
+  };
   const [dailyPuzzle, setDailyPuzzle] = useState(() => getCachedDailyPuzzle());
 
   // Capture pre-visit baseline synchronously once so StrictMode double-mount preserves delta
@@ -353,10 +368,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-5 max-w-6xl mx-auto p-3 sm:p-5" style={{ color: currentTheme.textPrimary }}>
+    <div ref={viewRef} className="gm-stage flex flex-col gap-5 max-w-6xl mx-auto p-3 sm:p-5" style={{ color: currentTheme.textPrimary }}>
       {/* Profile Hero Strip */}
       <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl p-5"
+        data-gm-enter
+        className="gm-panel flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl p-5"
         style={{
           backgroundColor: currentTheme.cardHex,
           border: `1px solid ${currentTheme.cardBorderHex}`
@@ -448,7 +464,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         ].map(item => (
           <div
             key={item.label}
-            className="rounded-xl p-4"
+            className="gm-panel rounded-xl p-4"
             style={{
               backgroundColor: currentTheme.cardHex,
               border: `1px solid ${item.highlight ? currentTheme.accentHex + '60' : currentTheme.cardBorderHex}`
@@ -477,7 +493,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Daily Puzzle Streak Statistics Area */}
         <section
           aria-label="Daily Puzzle Streak"
-          className="lg:col-span-7 rounded-xl p-5 flex flex-col justify-between gap-4"
+          className="gm-panel lg:col-span-7 rounded-xl p-5 flex flex-col justify-between gap-4"
           style={{
             backgroundColor: currentTheme.cardHex,
             border: `1px solid ${dailySummary.solvedToday ? currentTheme.accentHex + '65' : currentTheme.cardBorderHex}`
@@ -619,7 +635,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Today's Daily Puzzle Spotlight */}
         <section
           aria-label="Today's Daily Puzzle"
-          className="lg:col-span-5 rounded-xl p-5 flex items-center gap-4"
+          className="gm-panel lg:col-span-5 rounded-xl p-5 flex items-center gap-4"
           style={{
             backgroundColor: currentTheme.cardHex,
             border: `1px solid ${currentTheme.cardBorderHex}`
@@ -694,7 +710,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Rating Trend Chart */}
         <div
-          className="lg:col-span-8 rounded-xl p-5 flex flex-col justify-between"
+          className="gm-panel lg:col-span-8 rounded-xl p-5 flex flex-col justify-between"
           style={{
             backgroundColor: currentTheme.cardHex,
             border: `1px solid ${currentTheme.cardBorderHex}`
@@ -790,27 +806,40 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Historical Matches Archive */}
       <div
-        className="rounded-xl p-5"
+        className="gm-panel rounded-xl p-5"
         style={{
           backgroundColor: currentTheme.cardHex,
           border: `1px solid ${currentTheme.cardBorderHex}`
         }}
       >
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4" style={{ color: currentTheme.accentHex }} />
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2 min-w-0">
+            <History className="w-4 h-4 shrink-0" style={{ color: currentTheme.accentHex }} />
             <h2 className="font-display text-base font-bold" style={{ color: currentTheme.textPrimary }}>
               Historical Match Archive
             </h2>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <span className="hidden sm:inline text-xs font-mono tabular-nums" style={{ color: currentTheme.textMutedHex }}>
               {matches.length} Matches Saved
             </span>
             <button
               type="button"
+              onClick={() => setIsOnlineImportOpen(true)}
+              className="gm-3d-btn-surface inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition hover:opacity-90 whitespace-nowrap"
+              style={{
+                borderColor: currentTheme.cardBorderHex,
+                backgroundColor: currentTheme.cardSecondaryHex,
+                color: currentTheme.textPrimary
+              }}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              Chess.com / Lichess
+            </button>
+            <button
+              type="button"
               onClick={() => setIsImportOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90"
+              className="gm-3d-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90 whitespace-nowrap"
               style={{ backgroundColor: currentTheme.accentHex, color: currentTheme.accentTextHex }}
             >
               <FileUp className="w-3.5 h-3.5" />
@@ -819,9 +848,69 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {matches.length === 0 ? (
+        {/* Position (FEN) search across the saved games database */}
+        <form
+          className="flex flex-wrap items-center gap-2 mb-4 pb-4 border-t pt-4"
+          style={{ borderColor: currentTheme.cardBorderHex }}
+          onSubmit={e => {
+            e.preventDefault();
+            searchPosition(positionInput);
+          }}
+        >
+          <span className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: currentTheme.textSecondary }}>
+            <Search className="w-3.5 h-3.5" style={{ color: currentTheme.accentHex }} />
+            Position search
+          </span>
+          <input
+            type="text"
+            value={positionInput}
+            onChange={e => setPositionInput(e.target.value)}
+            placeholder="Paste a FEN, e.g. r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+            aria-label="FEN position search"
+            className="flex-1 min-w-[220px] px-2.5 py-1.5 rounded-lg border text-[11px] font-mono focus:outline-none"
+            style={{
+              backgroundColor: currentTheme.cardSecondaryHex,
+              borderColor: currentTheme.cardBorderHex,
+              color: currentTheme.textPrimary
+            }}
+          />
+          <button
+            type="submit"
+            className="gm-3d-btn gm-3d-compact px-3 py-1.5 rounded-lg text-[11px] font-bold transition hover:opacity-90"
+            style={{ backgroundColor: currentTheme.accentHex, color: currentTheme.accentTextHex }}
+          >
+            Search
+          </button>
+          {(positionHits || positionInput) && (
+            <button
+              type="button"
+              onClick={() => {
+                setPositionInput('');
+                setPositionHits(null);
+              }}
+              className="gm-3d-btn-surface gm-3d-compact px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition hover:opacity-80"
+              style={{ borderColor: currentTheme.cardBorderHex, color: currentTheme.textSecondary }}
+            >
+              Clear
+            </button>
+          )}
+          {positionHits && (
+            <span className="text-[11px] font-mono tabular-nums" style={{ color: currentTheme.accentHex }}>
+              {positionHits.length} {positionHits.length === 1 ? 'game' : 'games'} reached this position
+            </span>
+          )}
+          {positionHits?.length === 0 && (
+            <span className="text-[11px] font-semibold" style={{ color: '#f43f5e' }} role="status">
+              No saved game reached that position.
+            </span>
+          )}
+        </form>
+
+        {displayedMatches.length === 0 ? (
           <div className="text-center py-10 text-xs italic" style={{ color: currentTheme.textMutedHex }}>
-            No matches recorded yet. Play a match, or import a PGN to review a game from another site.
+            {positionHits
+              ? 'Clear the search to see every match.'
+              : 'No matches recorded yet. Play a match, or import a PGN to review a game from another site.'}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -845,7 +934,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </tr>
               </thead>
               <tbody className="font-medium">
-                {matches.map(game => {
+                {displayedMatches.map(game => {
                   const isWin =
                     (game.result === '1-0' && game.playerColor === 'w') ||
                     (game.result === '0-1' && game.playerColor === 'b');
@@ -906,6 +995,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onClose={() => setIsImportOpen(false)}
         onImported={game => {
           setIsImportOpen(false);
+          onImportGame(game);
+        }}
+      />
+
+      <OnlineGamesModal
+        isOpen={isOnlineImportOpen}
+        username={profile.username}
+        onClose={() => setIsOnlineImportOpen(false)}
+        onImported={game => {
+          setIsOnlineImportOpen(false);
           onImportGame(game);
         }}
       />

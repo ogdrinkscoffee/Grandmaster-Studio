@@ -315,6 +315,109 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Online game import (Chess.com / Lichess proxy — keeps platform CORS out of the browser)
+// ---------------------------------------------------------------------------
+const ONLINE_USERNAME_REGEX = /^[a-zA-Z0-9_-]{2,40}$/;
+
+function splitPgnGames(text: string): string[] {
+  const starts: number[] = [];
+  const re = /\[Event\s/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) starts.push(match.index);
+  if (starts.length === 0) return text.trim() ? [text.trim()] : [];
+  const games: string[] = [];
+  for (let i = 0; i < starts.length; i++) {
+    const end = i + 1 < starts.length ? starts[i + 1] : text.length;
+    const chunk = text.slice(starts[i], end).trim();
+    if (chunk) games.push(chunk);
+  }
+  return games;
+}
+
+type FetchResponse = Awaited<ReturnType<typeof fetch>>;
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 12_000): Promise<FetchResponse> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get('/api/online-games/:platform', apiRateLimit(20), async (req: Request, res: Response) => {
+  const platform = String(req.params.platform || '').toLowerCase();
+  const user = String(req.query.user || '').trim();
+  const rawMax = parseInt(String(req.query.max || '10'), 10);
+  const max = Math.min(20, Math.max(1, Number.isNaN(rawMax) ? 10 : rawMax));
+
+  if (!ONLINE_USERNAME_REGEX.test(user)) {
+    res.status(400).json({ error: 'Enter a valid username (2–40 letters, numbers, _ or -).' });
+    return;
+  }
+  if (platform !== 'lichess' && platform !== 'chesscom') {
+    res.status(404).json({ error: 'Unknown platform.' });
+    return;
+  }
+
+  try {
+    if (platform === 'lichess') {
+      const upstream = await fetchWithTimeout(
+        `https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=${max}&pgnInJson=false&clocks=false&evals=false&opening=false&ongoing=false`,
+        { headers: { Accept: 'application/x-chess-pgn' } }
+      );
+      if (upstream.status === 404) {
+        res.status(404).json({ error: `No Lichess account named “${user}”.` });
+        return;
+      }
+      if (!upstream.ok) {
+        res.status(502).json({ error: `Lichess returned HTTP ${upstream.status}.` });
+        return;
+      }
+      const text = await upstream.text();
+      const games = splitPgnGames(text)
+        .slice(0, max)
+        .map(pgn => ({ pgn }));
+      res.json({ platform, games });
+      return;
+    }
+
+    const headers = {
+      'User-Agent': 'GrandmasterStudio/1.0 (chess analysis app)',
+      Accept: 'application/json'
+    };
+    const archivesRes = await fetchWithTimeout(
+      `https://api.chess.com/pub/player/${encodeURIComponent(user)}/games/archives`,
+      { headers }
+    );
+    if (archivesRes.status === 404) {
+      res.status(404).json({ error: `No Chess.com account named “${user}”.` });
+      return;
+    }
+    if (!archivesRes.ok) {
+      res.status(502).json({ error: `Chess.com returned HTTP ${archivesRes.status}.` });
+      return;
+    }
+
+    const archives = ((await archivesRes.json()) as { archives?: string[] }).archives ?? [];
+    const collected: { pgn: string; url?: string }[] = [];
+    for (let i = archives.length - 1; i >= 0 && collected.length < max; i--) {
+      const monthRes = await fetchWithTimeout(archives[i], { headers });
+      if (!monthRes.ok) continue;
+      const month = (await monthRes.json()) as { games?: { pgn?: string; url?: string }[] };
+      const monthGames = (month.games ?? []).filter(g => typeof g.pgn === 'string' && g.pgn.trim().length > 0);
+      for (let j = monthGames.length - 1; j >= 0 && collected.length < max; j--) {
+        collected.push({ pgn: monthGames[j].pgn as string, url: monthGames[j].url });
+      }
+    }
+    res.json({ platform, games: collected });
+  } catch {
+    res.status(502).json({ error: 'Could not reach the platform. Check the connection and try again.' });
+  }
+});
+
 // E2EE Cloud Sync Endpoints
 app.post('/api/sync/push', apiRateLimit(40), (req, res) => {
   const { vaultId, encryptedPayload } = req.body || {};

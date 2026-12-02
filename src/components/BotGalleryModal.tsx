@@ -56,7 +56,7 @@ export const BotGalleryModal: React.FC<BotGalleryModalProps> = ({ isOpen, onClos
       }}
     >
       <div
-        className="w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl border shadow-2xl overflow-hidden animate-modal-reveal"
+        className="gm-panel w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl border shadow-2xl overflow-hidden animate-modal-reveal"
         style={{ backgroundColor: theme.cardHex, borderColor: theme.cardBorderHex }}
       >
         <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b" style={{ borderColor: theme.cardBorderHex }}>
@@ -102,7 +102,7 @@ export const BotGalleryModal: React.FC<BotGalleryModalProps> = ({ isOpen, onClos
                 key={bot.id}
                 type="button"
                 onClick={() => onChallengeBot(bot.id)}
-                className="gm-card-3d snap-start shrink-0 w-[168px] sm:w-[184px] rounded-xl border p-3 text-left cursor-pointer"
+                className="gm-3d-tile snap-start shrink-0 w-[168px] sm:w-[184px] rounded-xl border p-3 text-left cursor-pointer"
                 style={{ backgroundColor: theme.cardSecondaryHex, borderColor: theme.cardBorderHex }}
               >
                 <div className="flex items-center gap-2.5">

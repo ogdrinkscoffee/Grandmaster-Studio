@@ -305,7 +305,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
         <div
           role="dialog"
           aria-label="Global search results"
-          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[62px] sm:top-[calc(100%+8px)] sm:w-[420px] md:w-[450px] z-50 rounded-xl shadow-2xl overflow-hidden flex flex-col"
+          className="gm-panel fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[62px] sm:top-[calc(100%+8px)] sm:w-[420px] md:w-[450px] z-50 rounded-xl shadow-2xl overflow-hidden flex flex-col"
           style={{
             backgroundColor: theme.cardHex,
             border: `1px solid ${theme.cardBorderHex}`,

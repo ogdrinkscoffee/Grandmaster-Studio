@@ -63,6 +63,7 @@ import { BotCharacterAvatar } from './BotCharacterAvatar';
 import { BotRosterModal } from './BotRosterModal';
 import { sounds } from '../utils/sound';
 import { useAppTheme } from '../context/ThemeContext';
+import { useSpatialView } from '../hooks/useSpatialMotion';
 import { detectOpening } from '../engine/openings';
 import {
   RotateCcw,
@@ -183,6 +184,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
   onOnlineEloUpdated
 }) => {
   const { theme } = useAppTheme();
+  const viewRef = useSpatialView<HTMLDivElement>();
   const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -2390,7 +2392,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
   }, []);
 
   return (
-    <div className="flex flex-col gap-5 max-w-7xl mx-auto px-3 sm:px-6 py-4" style={{ color: theme.textPrimary }}>
+    <div ref={viewRef} className="gm-stage flex flex-col gap-5 max-w-7xl mx-auto px-3 sm:px-6 py-4" style={{ color: theme.textPrimary }}>
       {zenMode ? (
         <div className="flex items-center justify-between gap-3 text-xs">
           <span className="font-mono font-semibold" style={{ color: theme.textMutedHex }}>
@@ -2399,7 +2401,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
           <button
             type="button"
             onClick={() => setZenMode(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-bold transition hover:opacity-85 cursor-pointer whitespace-nowrap"
+            className="gm-3d-btn-surface inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-bold transition hover:opacity-85 cursor-pointer whitespace-nowrap"
             style={{
               backgroundColor: theme.cardHex,
               borderColor: theme.accentHex,
@@ -2413,7 +2415,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
       ) : (
       /* Precision Match Setup Bar */
       <div
-        className="flex flex-col gap-3 rounded-xl px-4 py-3 border"
+        data-gm-enter
+        className="gm-panel flex flex-col gap-3 rounded-xl px-4 py-3 border"
         style={{
           backgroundColor: theme.cardHex,
           borderColor: theme.cardBorderHex
@@ -3111,13 +3114,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 }
                 startNewGame(selectedVariant, activeCustomConfig, resolved);
               }}
-              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg font-bold text-xs transition hover:opacity-90 active:scale-[0.98] whitespace-nowrap cursor-pointer"
+              className="gm-3d-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg font-bold text-xs transition hover:opacity-90 active:scale-[0.98] whitespace-nowrap cursor-pointer"
               style={{
                 backgroundColor: theme.accentHex,
                 color: theme.accentTextHex
               }}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="gm-icon3d gm-icon-spin">
+                <RotateCcw className="w-3.5 h-3.5" />
+              </span>
               <span>New Game</span>
             </button>
               </>
@@ -3711,7 +3716,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
         <div className="lg:col-span-4 flex flex-col gap-4">
           {/* Action Strip */}
           <div
-            className="rounded-xl p-2 border grid grid-cols-6 gap-1"
+            className="gm-panel rounded-xl p-2 border grid grid-cols-6 gap-1.5"
             style={{
               backgroundColor: theme.cardHex,
               borderColor: theme.cardBorderHex
@@ -3721,7 +3726,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               type="button"
               onClick={handleGetHint}
               disabled={!hintsEnabled || !!gameOverResult}
-              className="flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-35 whitespace-nowrap"
+              className="gm-3d-tile flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-35 whitespace-nowrap"
               style={{ color: theme.textPrimary }}
               title={hintsEnabled ? 'Engine Hint' : 'Hints disabled in Challenge/Assist settings'}
             >
@@ -3733,7 +3738,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               type="button"
               onClick={handleTakeback}
               disabled={!undosEnabled || !!gameOverResult || analyzedMoves.length === 0 || isEvaluating}
-              className="flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-35 whitespace-nowrap"
+              className="gm-3d-tile flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-35 whitespace-nowrap"
               style={{ color: theme.textPrimary }}
               title={undosEnabled ? 'Takeback last move' : 'Undos disabled in Challenge/Assist settings'}
             >
@@ -3744,7 +3749,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             <button
               type="button"
               onClick={() => setIsFlipped(f => !f)}
-              className="flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 whitespace-nowrap"
+              className="gm-3d-tile flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 whitespace-nowrap"
               style={{ color: theme.textPrimary }}
               title="Flip Board"
             >
@@ -3756,7 +3761,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               type="button"
               onClick={() => setClockPaused(p => !p)}
               disabled={!clockRunning || !!gameOverResult}
-              className="flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
+              className="gm-3d-tile flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
               style={{ color: clockPaused ? theme.accentHex : theme.textPrimary }}
               title={clockPaused ? 'Resume Clock' : 'Pause Clock'}
             >
@@ -3772,7 +3777,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               type="button"
               onClick={() => finishGame('1/2-1/2', 'draw agreement')}
               disabled={!!gameOverResult}
-              className="flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
+              className="gm-3d-tile flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 disabled:opacity-40 whitespace-nowrap"
               style={{ color: theme.textSecondary }}
               title="Agree Draw"
             >
@@ -3789,7 +3794,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 )
               }
               disabled={!!gameOverResult}
-              className="flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 text-rose-500 disabled:opacity-40 whitespace-nowrap"
+              className="gm-3d-tile flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] font-semibold transition hover:opacity-80 text-rose-500 disabled:opacity-40 whitespace-nowrap"
               title="Resign Match"
             >
               <Flag className="w-4 h-4 text-rose-500" />
@@ -3801,7 +3806,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
           {opponentMode === 'coach' && !isCustomMode && (
             <div
               data-testid="live-coach-panel"
-              className="rounded-xl p-4 border flex flex-col gap-3"
+              className="gm-panel rounded-xl p-4 border flex flex-col gap-3"
               style={{
                 backgroundColor: theme.cardHex,
                 borderColor:
@@ -4072,7 +4077,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
           {/* Active Variant Rules Breakdown (only rendered cleanly for non-standard variants or custom configurations) */}
           {(selectedVariant !== 'standard' || activeCustomConfig) && (
             <div
-              className="rounded-xl p-4 border flex flex-col gap-2"
+              className="gm-panel rounded-xl p-4 border flex flex-col gap-2"
               style={{
                 backgroundColor: theme.cardHex,
                 borderColor: theme.cardBorderHex
@@ -4107,7 +4112,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
           {/* Move Notation Ledger with Replay Navigation */}
           <div
-            className="rounded-xl p-4 border flex flex-col h-[340px]"
+            className="gm-panel rounded-xl p-4 border flex flex-col h-[340px]"
             style={{
               backgroundColor: theme.cardHex,
               borderColor: theme.cardBorderHex
@@ -4413,13 +4418,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   setGameOverResult(null);
                   onRunGameReview(lastGame);
                 }}
-                className="w-full py-2.5 rounded-xl font-bold text-xs tracking-wide transition flex items-center justify-center gap-2 hover:opacity-90"
+                className="gm-3d-btn w-full py-2.5 rounded-xl font-bold text-xs tracking-wide transition flex items-center justify-center gap-2 hover:opacity-90"
                 style={{
                   backgroundColor: theme.accentHex,
                   color: theme.accentTextHex
                 }}
               >
-                <Sparkles className="w-4 h-4" />
+                <span className="gm-icon3d gm-icon-pulse">
+                  <Sparkles className="w-4 h-4" />
+                </span>
                 <span>Open Post-Game Analysis</span>
               </button>
 

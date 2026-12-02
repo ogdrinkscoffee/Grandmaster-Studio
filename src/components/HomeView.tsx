@@ -6,8 +6,6 @@ import {
   Clock,
   Cpu,
   Users,
-  Trophy,
-  Compass,
   Brain,
   GraduationCap,
   Smartphone,
@@ -23,7 +21,7 @@ import {
   Microscope,
   Globe
 } from 'lucide-react';
-import { UserProfile, GameHistoryItem, VariantId } from '../types/chess';
+import { UserProfile, GameHistoryItem } from '../types/chess';
 import { AppTab, QuickPlayRequest } from './AppViewProps';
 import { useAppTheme } from '../context/ThemeContext';
 import { resolveBoardTheme } from '../theme/themes';
@@ -36,13 +34,14 @@ import {
 } from '../engine/puzzles';
 import { computeDailyPuzzleStreak, loadDailyPuzzleStreakState } from '../engine/dailyPuzzleStreak';
 import { TrainSection } from './TrainView';
+import { TiltCard } from './TiltCard';
+import { useMagneticGroup, useSpatialEntrance, useSpatialMotion } from '../hooks/useSpatialMotion';
 
 interface HomeViewProps {
   profile: UserProfile;
   matches: GameHistoryItem[];
   onQuickPlay: (req: Omit<QuickPlayRequest, 'key'>) => void;
   onSelectTab: (tab: AppTab) => void;
-  onSelectVariant: (variantId: VariantId) => void;
   onOpenDailyPuzzle: () => void;
   onOpenTrainSection: (section: TrainSection) => void;
   onReviewGame: (game: GameHistoryItem) => void;
@@ -54,7 +53,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   matches,
   onQuickPlay,
   onSelectTab,
-  onSelectVariant,
   onOpenDailyPuzzle,
   onOpenTrainSection,
   onReviewGame,
@@ -62,11 +60,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const { theme, pieceSet, settings } = useAppTheme();
   const boardTheme = resolveBoardTheme(settings);
+  // Spatial motion gate: OS reduced-motion preference or Studio Battery Saver.
+  const motion = useSpatialMotion(Boolean(settings.batterySaver));
+  const entranceRef = useSpatialEntrance<HTMLDivElement>({ disabled: !motion });
+  useMagneticGroup(entranceRef, !motion);
   const [dailyPuzzle, setDailyPuzzle] = useState(() => getCachedDailyPuzzle());
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [puzzlesImgFailed, setPuzzlesImgFailed] = useState(false);
-  const [variantsImgFailed, setVariantsImgFailed] = useState(false);
-  const [androidImgFailed, setAndroidImgFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -117,14 +116,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const recentMatches = matches.slice(0, 5);
 
   return (
-    <div className="flex flex-col gap-6 max-w-7xl mx-auto px-3 sm:px-6 py-5" style={{ color: theme.textPrimary }}>
+    <div ref={entranceRef} className="flex flex-col gap-6 max-w-7xl mx-auto px-3 sm:px-6 py-5" style={{ color: theme.textPrimary }}>
       {/* Hero Arena Section (Chess.com + Lichess oriented Quick Pairing & Showcase) */}
       <section
         aria-label="Play Chess Hero"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+        className="gm-stage grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
       >
         {/* Left: Editorial Hero & Instant Quick-Pairing Controls */}
-        <div
+        <TiltCard
+          maxTilt={4}
+          disabled={!motion}
+          enter
           className="lg:col-span-7 rounded-2xl p-5 sm:p-7 border flex flex-col justify-between gap-6"
           style={{
             backgroundColor: theme.cardHex,
@@ -132,7 +134,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           }}
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider" style={{ color: theme.accentHex }}>
+            <div data-gm-enter className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider" style={{ color: theme.accentHex }}>
               <span>Stockfish 19 WASM</span>
               <span style={{ color: theme.cardBorderHex }}>·</span>
               <span>36 Variants</span>
@@ -140,12 +142,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <span>Offline Ready</span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight leading-[1.08]" style={{ color: theme.textPrimary }}>
+            <h1 data-gm-enter className="font-display text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight leading-[1.08]" style={{ color: theme.textPrimary }}>
               Play Chess.{' '}
               <span style={{ color: theme.accentHex }}>Train Smarter.</span>
             </h1>
 
-            <p className="text-sm sm:text-base max-w-xl leading-relaxed" style={{ color: theme.textSecondary }}>
+            <p data-gm-enter className="text-sm sm:text-base max-w-xl leading-relaxed" style={{ color: theme.textSecondary }}>
               Challenge calibrated AI personalities from 100 to 3600 Elo, solve adaptive tactical puzzles, master Chaturanga &amp; 35 other variants, and review every game with zero latency.
             </p>
           </div>
@@ -155,8 +157,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               <button
                 type="button"
+                data-gm-enter
                 onClick={() => onQuickPlay({ presetId: 'rapid_10_0', mode: 'online', variant: 'standard' })}
-                className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl font-bold text-left transition hover:opacity-95 active:scale-[0.98] cursor-pointer"
+                className="gm-3d-btn flex items-center justify-between gap-2 px-4 py-3 rounded-xl font-bold text-left transition hover:opacity-95 active:scale-[0.98] cursor-pointer"
                 style={{
                   backgroundColor: theme.accentHex,
                   color: theme.accentTextHex
@@ -166,13 +169,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="font-display text-sm font-extrabold">Play Online</div>
                   <div className="font-mono text-[11px] opacity-85">Classic · Any Clock</div>
                 </div>
-                <Globe className="w-5 h-5 shrink-0" />
+                <span className="gm-icon3d gm-icon-spin">
+                  <Globe className="w-5 h-5 shrink-0" />
+                </span>
               </button>
 
               <button
                 type="button"
+                data-gm-enter
                 onClick={() => onQuickPlay({ presetId: 'rapid_10_0', mode: 'ai', variant: 'standard' })}
-                className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                className="gm-3d-btn-surface flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex,
@@ -183,13 +189,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="font-display text-sm font-bold">Rapid 10+0</div>
                   <div className="font-mono text-[11px]" style={{ color: theme.textMutedHex }}>vs Engine AI</div>
                 </div>
-                <Swords className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                <span className="gm-icon3d gm-icon-clink">
+                  <Swords className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                </span>
               </button>
 
               <button
                 type="button"
+                data-gm-enter
                 onClick={() => onQuickPlay({ presetId: 'blitz_3_2', mode: 'ai', variant: 'standard' })}
-                className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                className="gm-3d-btn-surface flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex,
@@ -200,13 +209,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="font-display text-sm font-bold">Blitz 3+2</div>
                   <div className="font-mono text-[11px]" style={{ color: theme.textMutedHex }}>Fast Tactics</div>
                 </div>
-                <Clock className="w-4 h-4 shrink-0 text-amber-400" />
+                <span className="gm-icon3d gm-icon-socket">
+                  <Clock className="w-4 h-4 shrink-0 text-amber-400" />
+                </span>
               </button>
 
               <button
                 type="button"
+                data-gm-enter
                 onClick={() => onQuickPlay({ presetId: 'bullet_1_0', mode: 'ai', variant: 'standard' })}
-                className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                className="gm-3d-btn-surface flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex,
@@ -217,13 +229,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="font-display text-sm font-bold">Bullet 1+0</div>
                   <div className="font-mono text-[11px]" style={{ color: theme.textMutedHex }}>Ultra Speed</div>
                 </div>
-                <Zap className="w-4 h-4 shrink-0 text-orange-400" />
+                <span className="gm-icon3d gm-icon-pulse">
+                  <Zap className="w-4 h-4 shrink-0 text-orange-400" />
+                </span>
               </button>
 
               <button
                 type="button"
+                data-gm-enter
                 onClick={() => onQuickPlay({ presetId: 'rapid_10_0', mode: 'coach', variant: 'standard' })}
-                className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                className="gm-3d-btn-surface flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex,
@@ -234,13 +249,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="font-display text-sm font-bold">Coach Game</div>
                   <div className="font-mono text-[11px]" style={{ color: theme.textMutedHex }}>Live Tutor</div>
                 </div>
-                <GraduationCap className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                <span className="gm-icon3d gm-icon-chip">
+                  <GraduationCap className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                </span>
               </button>
 
               <button
                 type="button"
+                data-gm-enter
                 onClick={() => onQuickPlay({ presetId: 'rapid_10_0', mode: 'local_2p', variant: 'standard' })}
-                className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                className="gm-3d-btn-surface flex items-center justify-between gap-2 px-4 py-3 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex,
@@ -251,14 +269,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="font-display text-sm font-bold">Pass &amp; Play</div>
                   <div className="font-mono text-[11px]" style={{ color: theme.textMutedHex }}>2 Players</div>
                 </div>
-                <Users className="w-4 h-4 shrink-0 text-sky-400" />
+                <span className="gm-icon3d gm-icon-chip">
+                  <Users className="w-4 h-4 shrink-0 text-sky-400" />
+                </span>
               </button>
             </div>
 
             <button
               type="button"
+              data-magnetic
               onClick={onOpenApkModal}
-              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.99] cursor-pointer"
+              className="gm-3d-btn-surface w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl border font-bold text-left transition hover:opacity-90 active:scale-[0.99] cursor-pointer"
               style={{
                 backgroundColor: `${theme.accentHex}16`,
                 borderColor: `${theme.accentHex}55`,
@@ -266,7 +287,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               }}
             >
               <div className="flex items-center gap-2.5">
-                <Smartphone className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                <span className="gm-icon3d gm-icon-chip">
+                  <Smartphone className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+                </span>
                 <div>
                   <div className="font-display text-xs sm:text-sm font-bold">Install Android App &amp; WebAPK</div>
                   <div className="font-mono text-[11px]" style={{ color: theme.accentHex }}>
@@ -274,13 +297,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+              <span className="gm-icon3d gm-icon-chip">
+                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: theme.accentHex }} />
+              </span>
             </button>
           </div>
-        </div>
+        </TiltCard>
 
         {/* Right: Hero Arena Artwork + Daily Challenge Spotlight */}
-        <div
+        <TiltCard
+          maxTilt={7}
+          disabled={!motion}
+          enter
           className="lg:col-span-5 rounded-2xl overflow-hidden border relative flex flex-col justify-between min-h-[280px]"
           style={{
             backgroundColor: theme.cardHex,
@@ -324,8 +352,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </span>
           </div>
 
-          {/* Bottom Interactive Daily Puzzle Overlay Card */}
-          <div className="relative z-10 p-4 sm:p-5 flex items-center gap-4">
+          {/* Bottom Interactive Daily Puzzle Overlay Card — floats at translateZ(35px) */}
+          <div data-gm-parallax className="gm-depth-layer relative z-10 p-4 sm:p-5 flex items-center gap-4">
             <button
               type="button"
               onClick={onOpenDailyPuzzle}
@@ -389,207 +417,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Feature Pillars Grid (Chess.com / Lichess Showcase Cards) */}
-      <section aria-label="Studio Pillars" className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Card 1: Tactics & Puzzles */}
-        <div
-          className="rounded-2xl overflow-hidden border flex flex-col justify-between"
-          style={{
-            backgroundColor: theme.cardHex,
-            borderColor: theme.cardBorderHex
-          }}
-        >
-          <div className="relative h-40 overflow-hidden" style={{ backgroundColor: theme.cardSecondaryHex }}>
-            {!puzzlesImgFailed && (
-              <img
-                src="/src/assets/images/puzzles_tactics_board_1795460453585.jpg"
-                alt="Chess tactics board with glowing arrow paths and digital clock"
-                referrerPolicy="no-referrer"
-                onError={() => setPuzzlesImgFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            )}
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(180deg, rgba(7,11,18,0.10) 0%, rgba(7,11,18,0.88) 100%)'
-              }}
-            />
-            <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
-              <span className="font-display font-extrabold text-base text-white flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-400" />
-                Puzzles &amp; Rush
-              </span>
-              <span className="font-mono text-xs font-bold tabular-nums text-amber-300">
-                {profile.ratings.puzzles} Elo
-              </span>
-            </div>
-          </div>
-
-          <div className="p-4 flex flex-col justify-between flex-1 gap-3">
-            <p className="text-xs leading-relaxed" style={{ color: theme.textSecondary }}>
-              1,030+ curated tactical positions calibrated to your Elo, 3-minute Puzzle Rush survival, and spaced-repetition review.
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onSelectTab('puzzles')}
-                className="flex-1 py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition hover:opacity-90 cursor-pointer"
-                style={{
-                  backgroundColor: theme.accentHex,
-                  color: theme.accentTextHex
-                }}
-              >
-                <span>Solve Puzzles</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenTrainSection('vision')}
-                className="py-2 px-3 rounded-lg border font-semibold text-xs transition hover:opacity-85 cursor-pointer"
-                style={{
-                  backgroundColor: theme.cardSecondaryHex,
-                  borderColor: theme.cardBorderHex,
-                  color: theme.textPrimary
-                }}
-              >
-                Vision 30s
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: 36 Variants & Custom Studio */}
-        <div
-          className="rounded-2xl overflow-hidden border flex flex-col justify-between"
-          style={{
-            backgroundColor: theme.cardHex,
-            borderColor: theme.cardBorderHex
-          }}
-        >
-          <div className="relative h-40 overflow-hidden" style={{ backgroundColor: theme.cardSecondaryHex }}>
-            {!variantsImgFailed && (
-              <img
-                src="/src/assets/images/variants_studio_grid_1795460453719.jpg"
-                alt="Custom geometric rectangular and hexagonal chess variant boards"
-                referrerPolicy="no-referrer"
-                onError={() => setVariantsImgFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            )}
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(180deg, rgba(7,11,18,0.10) 0%, rgba(7,11,18,0.88) 100%)'
-              }}
-            />
-            <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
-              <span className="font-display font-extrabold text-base text-white flex items-center gap-2">
-                <Compass className="w-4 h-4 text-violet-400" />
-                36 Variants &amp; Studio
-              </span>
-              <span className="font-mono text-xs font-bold tabular-nums text-violet-300">
-                {profile.ratings.variants} Elo
-              </span>
-            </div>
-          </div>
-
-          <div className="p-4 flex flex-col justify-between flex-1 gap-3">
-            <p className="text-xs leading-relaxed" style={{ color: theme.textSecondary }}>
-              Play ancient Chaturanga, Chess960, Atomic, Crazyhouse, Fog of War, Duck Chess, or craft custom fairy boards up to 10×10.
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(['chaturanga', 'chess960', 'atomic'] as VariantId[]).map(vId => (
-                <button
-                  key={vId}
-                  type="button"
-                  onClick={() => onSelectVariant(vId)}
-                  className="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition hover:opacity-85 cursor-pointer"
-                  style={{
-                    backgroundColor: theme.cardSecondaryHex,
-                    borderColor: theme.cardBorderHex,
-                    color: theme.textPrimary
-                  }}
-                >
-                  {getVariantDisplayName(vId)}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => onSelectTab('variants')}
-                className="ml-auto inline-flex items-center gap-1 text-xs font-bold hover:underline cursor-pointer"
-                style={{ color: theme.accentHex }}
-              >
-                <span>All 36</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Android App & APK Download */}
-        <div
-          className="rounded-2xl overflow-hidden border flex flex-col justify-between"
-          style={{
-            backgroundColor: theme.cardHex,
-            borderColor: `${theme.accentHex}55`
-          }}
-        >
-          <div className="relative h-40 overflow-hidden" style={{ backgroundColor: theme.cardSecondaryHex }}>
-            {!androidImgFailed && (
-              <img
-                src="/src/assets/images/android_mobile_chess_1795461085065.jpg"
-                alt="Matte black smartphone displaying dark emerald chessboard UI beside clocks on obsidian desk"
-                referrerPolicy="no-referrer"
-                onError={() => setAndroidImgFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            )}
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(180deg, rgba(7,11,18,0.10) 0%, rgba(7,11,18,0.90) 100%)'
-              }}
-            />
-            <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
-              <span className="font-display font-extrabold text-base text-white flex items-center gap-2">
-                <Smartphone className="w-4 h-4" style={{ color: theme.accentHex }} />
-                Android App &amp; APK
-              </span>
-              <span className="font-mono text-[11px] font-bold" style={{ color: theme.accentHex }}>
-                Chess.com UI
-              </span>
-            </div>
-          </div>
-
-          <div className="p-4 flex flex-col justify-between flex-1 gap-3">
-            <p className="text-xs leading-relaxed" style={{ color: theme.textSecondary }}>
-              All features sized cleanly for Android in a familiar Chess.com interface. Install directly as a standalone offline Android WebAPK.
-            </p>
-            <button
-              type="button"
-              onClick={onOpenApkModal}
-              className="w-full py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition hover:opacity-90 cursor-pointer"
-              style={{
-                backgroundColor: theme.accentHex,
-                color: theme.accentTextHex
-              }}
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span>Install Android APK</span>
-            </button>
-          </div>
-        </div>
+        </TiltCard>
       </section>
 
       {/* Bottom 2-Column Workspace: Training Suite & Recent Archive */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="gm-stage grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Learn & Improve (Lichess Learn / Chess.com Lessons style) */}
         <section
           aria-label="Learn and Train"
+          data-gm-enter
           className="lg:col-span-5 rounded-2xl p-5 border flex flex-col justify-between gap-4"
           style={{
             backgroundColor: theme.cardHex,
@@ -657,14 +493,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 key={tool.label}
                 type="button"
+                data-magnetic
                 onClick={tool.onClick}
-                className="p-3 rounded-xl border text-left transition hover:opacity-90 flex items-start gap-2.5 cursor-pointer"
+                className="gm-3d-btn-surface p-3 rounded-xl border text-left transition hover:opacity-90 flex items-start gap-2.5 cursor-pointer"
                 style={{
                   backgroundColor: theme.cardSecondaryHex,
                   borderColor: theme.cardBorderHex
                 }}
               >
-                <div className="mt-0.5 shrink-0">{tool.icon}</div>
+                <div className="gm-icon3d mt-0.5 shrink-0">{tool.icon}</div>
                 <div className="min-w-0">
                   <div className="font-bold text-xs truncate" style={{ color: theme.textPrimary }}>
                     {tool.label}
@@ -703,6 +540,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {/* Right: Recent Matches & Instant Game Review */}
         <section
           aria-label="Recent Games"
+          data-gm-enter
           className="lg:col-span-7 rounded-2xl p-5 border flex flex-col justify-start gap-4"
           style={{
             backgroundColor: theme.cardHex,
@@ -777,8 +615,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                       <button
                         type="button"
+                        data-magnetic
                         onClick={() => onReviewGame(game)}
-                        className="px-3 py-1.5 rounded-lg border font-semibold text-xs transition hover:opacity-85 cursor-pointer whitespace-nowrap"
+                        className="gm-3d-btn-surface px-3 py-1.5 rounded-lg border font-semibold text-xs transition hover:opacity-85 cursor-pointer whitespace-nowrap"
                         style={{
                           backgroundColor: theme.cardSecondaryHex,
                           borderColor: theme.cardBorderHex,

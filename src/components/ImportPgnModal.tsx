@@ -115,7 +115,7 @@ export const ImportPgnModal: React.FC<ImportPgnModalProps> = ({ isOpen, username
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-pgn-title"
-        className="animate-modal-reveal rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4"
+        className="gm-panel animate-modal-reveal rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4"
         style={{ backgroundColor: theme.cardHex, border: `1px solid ${theme.cardBorderHex}`, color: theme.textPrimary }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -242,7 +242,7 @@ export const ImportPgnModal: React.FC<ImportPgnModalProps> = ({ isOpen, username
             type="button"
             onClick={handleImport}
             disabled={!game || isAnalyzing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="gm-3d-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ backgroundColor: theme.accentHex, color: theme.accentTextHex }}
           >
             {isAnalyzing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

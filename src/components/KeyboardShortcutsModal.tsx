@@ -59,7 +59,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-modal-title"
-        className="animate-modal-reveal rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] flex flex-col gap-4"
+        className="gm-panel animate-modal-reveal rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] flex flex-col gap-4"
         style={{
           backgroundColor: theme.cardHex,
           border: `1px solid ${theme.cardBorderHex}`,
@@ -275,7 +275,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90 self-end sm:self-auto"
+            className="gm-3d-btn gm-3d-compact px-4 py-1.5 rounded-lg text-xs font-bold transition hover:opacity-90 self-end sm:self-auto"
             style={{
               backgroundColor: theme.accentHex,
               color: theme.accentTextHex
