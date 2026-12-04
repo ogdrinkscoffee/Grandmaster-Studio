@@ -1,0 +1,3 @@
+-keep class com.sun.jna.** { *; }
+-keep class uniffi.app_ffi.** { *; }
+-dontwarn java.awt.*

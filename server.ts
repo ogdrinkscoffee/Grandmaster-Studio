@@ -139,23 +139,73 @@ interface CoachReport {
   openingTip: string;
 }
 
+const SERVER_COACH_PERSONAS: Record<
+  string,
+  { name: string; title: string; systemInstruction: string; focusTagline: string }
+> = {
+  coach_mateo: {
+    name: 'Mateo',
+    title: 'Grandmaster Tactician',
+    systemInstruction:
+      'You are Coach Mateo, a sharp Grandmaster tactician. Emphasize forcing calculation, motifs (forks, pins, skewers, deflections), and concrete threats. Always output valid JSON matching the requested schema.',
+    focusTagline: 'forcing calculation and tactical alertness'
+  },
+  coach_helena: {
+    name: 'Helena',
+    title: 'Positional Strategist',
+    systemInstruction:
+      'You are Coach Helena, a classical positional Grandmaster strategist. Emphasize prophylaxis, pawn structures, outposts, and minor-piece coordination. Always output valid JSON matching the requested schema.',
+    focusTagline: 'prophylaxis, pawn structure, and central outposts'
+  },
+  coach_kenji: {
+    name: 'Kenji',
+    title: 'Opening Specialist',
+    systemInstruction:
+      'You are Coach Kenji, an opening repertoire specialist. Emphasize move orders, development tempo, gambit traps, and opening-to-middlegame plans. Always output valid JSON matching the requested schema.',
+    focusTagline: 'repertoire move orders and opening tempo'
+  },
+  coach_soraya: {
+    name: 'Soraya',
+    title: 'Endgame Master',
+    systemInstruction:
+      'You are Coach Soraya, a clinical Grandmaster endgame instructor. Emphasize king activity, opposition, rook behind passed pawns, and conversion technique. Always output valid JSON matching the requested schema.',
+    focusTagline: 'king activation, opposition, and endgame conversion'
+  },
+  coach_clara: {
+    name: 'Clara',
+    title: 'Practical Mentor',
+    systemInstruction:
+      'You are Coach Clara, an encouraging practical Grandmaster mentor. Emphasize clear blunder-check habits, clock discipline, and practical resilience. Always output valid JSON matching the requested schema.',
+    focusTagline: 'blunder-check habits and practical decision making'
+  }
+};
+
+function resolveServerCoach(coachId?: unknown) {
+  if (typeof coachId === 'string' && SERVER_COACH_PERSONAS[coachId]) {
+    return SERVER_COACH_PERSONAS[coachId];
+  }
+  return SERVER_COACH_PERSONAS.coach_mateo;
+}
+
 function buildOfflineCoachReport(params: {
   userRating?: number;
   blundersCount?: number;
   userGoal?: string;
   variant?: string;
   playerColor?: string;
+  coachId?: string;
 }): CoachReport {
-  const rating = params.userRating || 1200;
-  const blunders = params.blundersCount || 0;
+  const coach = resolveServerCoach(params.coachId);
+  const rating = Number(params.userRating) || 1200;
+  const blunders = Number(params.blundersCount) || 0;
   const goal = (params.userGoal || '').toLowerCase();
   const variant = params.variant || 'Standard Chess';
-  const color = params.playerColor === 'b' ? 'Black' : 'White';
 
   let suggestedPuzzlesCategory = 'Pin & Skewer';
-  let tacticalTakeaway = 'Always inspect every check, capture, and forcing threat before finalizing your move.';
-  let openingTip = `As ${color}, prioritize rapid minor-piece development and central pawn control before launching wing attacks.`;
-  let summaryFocus = 'converting middlegame advantages without allowing tactical counterplay';
+  let tacticalTakeaway =
+    'Before moving, verify every check, capture, and forcing threat your opponent gets in reply.';
+  let openingTip = `In ${variant}, reinforce the center early and protect your King before launching flank operations.`;
+  let summaryFocus = coach.focusTagline;
 
   if (goal.includes('endgame') || goal.includes('rook') || goal.includes('pawn')) {
     suggestedPuzzlesCategory = 'Rook Endgames';
@@ -180,7 +230,7 @@ function buildOfflineCoachReport(params: {
   }
 
   return {
-    coachSummary: `Tailored assessment for ${rating} Elo (${variant}): focus primarily on ${summaryFocus}. Consistent pattern recognition in ${suggestedPuzzlesCategory.toLowerCase()} will produce the fastest rating improvement.`,
+    coachSummary: `Coach ${coach.name} (${coach.title}) assessment for ${rating} Elo (${variant}): prioritize ${summaryFocus}. Consistent repetition in ${suggestedPuzzlesCategory.toLowerCase()} yields the fastest rating climb.`,
     keyStrengths: [
       rating >= 1400 ? 'Strong tactical awareness in open positions' : 'Willingness to contest central territory early',
       blunders === 0 ? 'Clean tactical discipline across recent turns' : 'Resourcefulness in dynamic middlegame positions'
@@ -497,7 +547,7 @@ app.get('/api/sync/pull/:vaultId', apiRateLimit(60), (req, res) => {
 
 // Explicit Offline Local Coach endpoint (called only when user opts into Local Coach)
 app.post('/api/coach/offline', (req, res) => {
-  const { pgn: _pgn, userRating, blunders, userGoal, variant, playerColor, playedSan, bestSan, bestMoveSan, classification, evalBeforeCp, evalAfterCp, moveAccuracy, pvSan, threats, type } = req.body || {};
+  const { pgn: _pgn, userRating, blunders, userGoal, variant, playerColor, coachId, playedSan, bestSan, bestMoveSan, classification, evalBeforeCp, evalAfterCp, moveAccuracy, pvSan, threats, type } = req.body || {};
   if (type === 'move') {
     res.json(
       buildLocalMoveCoachExplanation({
@@ -519,7 +569,8 @@ app.post('/api/coach/offline', (req, res) => {
       blundersCount: Array.isArray(blunders) ? blunders.length : 0,
       userGoal,
       variant,
-      playerColor
+      playerColor,
+      coachId
     }),
     mode: 'offline'
   });
@@ -536,7 +587,8 @@ app.post('/api/coach/analyze', apiRateLimit(20), async (req, res) => {
     return;
   }
 
-  const { pgn, fen, playerColor, userRating, blunders, userGoal, variant } = req.body || {};
+  const { pgn, fen, playerColor, userRating, blunders, userGoal, variant, coachId } = req.body || {};
+  const coach = resolveServerCoach(coachId);
 
   try {
     const ai = new GoogleGenAI({
@@ -548,7 +600,7 @@ app.post('/api/coach/analyze', apiRateLimit(20), async (req, res) => {
       }
     });
 
-    const prompt = `You are a high-level Chess Grandmaster Coach and mentor.
+    const prompt = `You are ${coach.name} (${coach.title}), a Chess Grandmaster Coach and mentor.
 A player with an Elo rating of ~${userRating || 1200} just played a game of ${variant || 'Standard Chess'} as ${playerColor || 'White'}.
 Current board position (FEN): ${fen || 'standard'}
 PGN moves summary: ${pgn ? String(pgn).slice(0, 1000) : 'N/A'}
@@ -561,7 +613,7 @@ Provide a high-impact, encouraging coaching report grounded in concrete chess pr
       model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
-        systemInstruction: 'You are Grandmaster Mikhail, a concise, accurate chess coach. Always output valid JSON matching the requested schema.',
+        systemInstruction: coach.systemInstruction,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -606,7 +658,7 @@ Provide a high-impact, encouraging coaching report grounded in concrete chess pr
   }
 });
 
-// Per-move Coach Mikhail interactive explanation endpoint (surfaces real error status if failing)
+// Per-move interactive Coach explanation endpoint (surfaces real error status if failing)
 app.post('/api/coach/explain-move', apiRateLimit(30), async (req, res) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -630,9 +682,11 @@ app.post('/api/coach/explain-move', apiRateLimit(30), async (req, res) => {
     pvSan,
     threats,
     mode,
+    coachId,
     userQuestion,
     question
   } = req.body || {};
+  const coach = resolveServerCoach(coachId);
 
   const resolvedBestSan = bestSan || bestMoveSan;
   const resolvedQuestion = userQuestion || question;
@@ -664,7 +718,7 @@ Give concise, practical chess coaching without fluff.`;
       contents: prompt,
       config: {
         systemInstruction:
-          'You are Coach Mikhail, a supportive Chess Grandmaster instructor. Return crisp, accurate chess explanations matching the JSON schema. Keep each field 1-2 sentences.',
+          `${coach.systemInstruction} Return crisp chess explanations keeping each field 1-2 sentences.`,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -699,14 +753,18 @@ Give concise, practical chess coaching without fluff.`;
 
 // Vite middleware in dev or static files in production
 async function startServer() {
+  const webRoot = path.resolve(__dirname, 'apps/web');
+  const webDist = path.resolve(webRoot, 'dist');
   if (process.env.NODE_ENV === 'production') {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    app.use(express.static(webDist));
     app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      res.sendFile(path.resolve(webDist, 'index.html'));
     });
   } else {
     const { createServer } = await import('vite');
     const vite = await createServer({
+      configFile: path.resolve(webRoot, 'vite.config.ts'),
+      root: webRoot,
       server: {
         middlewareMode: true,
         hmr: false,

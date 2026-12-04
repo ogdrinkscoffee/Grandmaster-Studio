@@ -1,0 +1,38 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_wasmenginesession_free: (a: number, b: number) => void;
+export const board_binary_snapshot_from_fen: (a: number, b: number) => [number, number, number];
+export const detect_opening_wasm: (a: number, b: number) => [number, number, number, number];
+export const get_adaptive_puzzle_wasm: (a: number, b: number, c: number, d: number, e: bigint) => [number, number, number, number];
+export const get_bot_profiles_wasm: () => [number, number, number, number];
+export const get_filtered_puzzle_wasm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: bigint) => [number, number, number, number];
+export const get_local_daily_puzzle_wasm: (a: number, b: number) => [number, number, number, number];
+export const get_puzzles_count: () => number;
+export const get_variants_wasm: () => [number, number, number, number];
+export const parse_pgn_wasm: (a: number, b: number) => [number, number, number, number];
+export const resolve_adaptive_bot_wasm: (a: number, b: number) => [number, number, number, number];
+export const run_engine_request_wasm: (a: number, b: number, c: number, d: bigint) => [number, number, number, number];
+export const validate_fen_wasm: (a: number, b: number) => [number, number, number, number];
+export const wasmenginesession_board_snapshot_bytes: (a: number) => any;
+export const wasmenginesession_eval_snapshot: (a: number) => any;
+export const wasmenginesession_get_ai_move_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const wasmenginesession_get_fen: (a: number) => [number, number];
+export const wasmenginesession_get_legal_moves_json: (a: number) => [number, number, number, number];
+export const wasmenginesession_in_check: (a: number) => number;
+export const wasmenginesession_is_checkmate: (a: number) => number;
+export const wasmenginesession_is_game_over: (a: number) => number;
+export const wasmenginesession_load_fen: (a: number, b: number, c: number) => [number, number];
+export const wasmenginesession_make_move: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const wasmenginesession_new: (a: number, b: bigint) => number;
+export const wasmenginesession_reset: (a: number) => void;
+export const wasmenginesession_static_eval_cp: (a: number) => number;
+export const wasmenginesession_turn: (a: number) => [number, number];
+export const wasmenginesession_undo: (a: number) => number;
+export const __externref_table_alloc: () => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;

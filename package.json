@@ -6,11 +6,11 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
-    "build": "vite build",
-    "preview": "vite preview",
-    "clean": "rm -rf dist",
-    "lint": "tsc --noEmit",
-    "test": "tsx --test src/engine/chessEngine.test.ts src/engine/reviewTools.test.ts"
+    "build": "vite build apps/web --config apps/web/vite.config.ts",
+    "preview": "vite preview apps/web --config apps/web/vite.config.ts",
+    "clean": "rm -rf apps/web/dist dist",
+    "lint": "tsc -p apps/web/tsconfig.json --noEmit",
+    "test": "tsx --test apps/web/src/engine/chessEngine.test.ts apps/web/src/engine/reviewTools.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.4.0",
